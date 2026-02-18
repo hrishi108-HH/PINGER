@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PINGER — Codebase Intelligence Agent</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+        *{margin:0;padding:0;box-sizing:border-box}
+        :root{
+            --bg-primary:#07070d;--bg-secondary:#0e0e18;--bg-card:#111120;
+            --bg-card-hover:#17172a;--border:#1e1e35;--border-glow:#6c5ce7;
+            --text-primary:#e8e8f0;--text-secondary:#8888a0;--text-muted:#555570;
+            --accent-purple:#6c5ce7;--accent-blue:#0984e3;--accent-cyan:#00cec9;
+            --accent-green:#00b894;--accent-yellow:#fdcb6e;--accent-orange:#e17055;
+            --accent-red:#d63031;--accent-pink:#e84393;
+            --gradient-1:linear-gradient(135deg,#6c5ce7,#0984e3);
+            --gradient-2:linear-gradient(135deg,#00b894,#00cec9);
+            --gradient-3:linear-gradient(135deg,#e17055,#fdcb6e);
+        }
+        body{font-family:'Inter',sans-serif;background:var(--bg-primary);color:var(--text-primary);overflow-x:hidden}
+        ::-webkit-scrollbar{width:5px}
+        ::-webkit-scrollbar-track{background:var(--bg-primary)}
+        ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+        /* ===== BACKGROUND ===== */
+        .bg-grid{position:fixed;top:0;left:0;width:100%;height:100%;
+            background-image:linear-gradient(rgba(108,92,231,.02) 1px,transparent 1px),
+            linear-gradient(90deg,rgba(108,92,231,.02) 1px,transparent 1px);
+            background-size:50px 50px;z-index:0;pointer-events:none}
+        .orb{position:fixed;border-radius:50%;filter:blur(100px);opacity:.06;pointer-events:none;z-index:0;animation:floatOrb 25s ease-in-out infinite}
+        .orb-1{width:500px;height:500px;background:#6c5ce7;top:5%;left:15%}
+        .orb-2{width:400px;height:400px;background:#00cec9;top:50%;right:5%;animation-delay:-8s}
+        .orb-3{width:350px;height:350px;background:#e84393;bottom:5%;left:35%;animation-delay:-16s}
+        @keyframes floatOrb{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(40px,-50px) scale(1.1)}66%{transform:translate(-30px,30px) scale(.9)}}
+
+        /* ===== HERO ===== */
+        .hero{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px}
+        .hero-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 18px;background:rgba(108,92,231,.08);border:1px solid rgba(108,92,231,.25);border-radius:100px;font-size:12px;color:var(--accent-purple);margin-bottom:28px;animation:fadeInDown .6s ease;letter-spacing:.5px}
+        .hero-badge .dot{width:6px;height:6px;background:var(--accent-green);border-radius:50%;animation:pulse 2s ease-in-out infinite}
+        @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.8)}}
+        .hero-title{font-size:clamp(56px,10vw,120px);font-weight:900;letter-spacing:-4px;text-align:center;animation:fadeInUp .7s ease;line-height:.95}
+        .gradient-text{background:var(--gradient-1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .hero-subtitle{font-size:clamp(15px,2vw,19px);color:var(--text-secondary);text-align:center;max-width:550px;margin:20px 0 45px;line-height:1.7;animation:fadeInUp .7s ease .15s both}
+        @keyframes fadeInUp{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:translateY(0)}}
+        @keyframes fadeInDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+
+        /* ===== SCAN INPUT ===== */
+        .scan-container{width:100%;max-width:680px;animation:fadeInUp .7s ease .3s both}
+        .scan-input-wrapper{display:flex;align-items:center;background:var(--bg-secondary);border:1.5px solid var(--border);border-radius:16px;padding:5px;transition:all .3s ease}
+        .scan-input-wrapper:focus-within{border-color:var(--accent-purple);box-shadow:0 0 0 3px rgba(108,92,231,.08),0 0 40px rgba(108,92,231,.08)}
+        .scan-icon{padding:12px 14px;color:var(--text-muted);font-size:18px}
+        .scan-input{flex:1;background:none;border:none;outline:none;color:var(--text-primary);font-family:'JetBrains Mono',monospace;font-size:13px;padding:12px 0}
+        .scan-input::placeholder{color:var(--text-muted)}
+        .scan-btn{padding:12px 26px;background:var(--gradient-1);border:none;border-radius:12px;color:#fff;font-family:'Inter',sans-serif;font-weight:700;font-size:13px;cursor:pointer;transition:all .25s ease;white-space:nowrap;letter-spacing:.3px}
+        .scan-btn:hover{transform:translateY(-2px);box-shadow:0 6px 25px rgba(108,92,231,.45)}
+        .scan-hint{text-align:center;margin-top:14px;font-size:12px;color:var(--text-muted)}
+        .scan-hint code{font-family:'JetBrains Mono',monospace;background:rgba(108,92,231,.08);padding:2px 8px;border-radius:4px;color:var(--accent-purple);cursor:pointer;transition:background .2s}
+        .scan-hint code:hover{background:rgba(108,92,231,.18)}
+
+        /* ===== SCAN OVERLAY ===== */
+        .scan-overlay{display:none;position:fixed;inset:0;background:rgba(7,7,13,.97);z-index:1000;flex-direction:column;align-items:center;justify-content:center}
+        .scan-overlay.active{display:flex}
+        .scanner{text-align:center;position:relative}
+        #scanCanvas{position:absolute;top:50%;left:50%;transform:translate(-50%,-60%);pointer-events:none}
+        .scanner-ring{width:110px;height:110px;border:3px solid var(--border);border-top-color:var(--accent-purple);border-right-color:var(--accent-cyan);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 28px;position:relative;z-index:2}
+        .scanner-ring::after{content:'🧠';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:32px;animation:spin .8s linear infinite reverse}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        .scanner-text{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--accent-purple);margin-bottom:10px;position:relative;z-index:2}
+        .scanner-log{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted);max-height:180px;overflow:hidden;text-align:left;max-width:480px;margin:0 auto;position:relative;z-index:2}
+        .log-line{padding:1px 0;opacity:0;animation:logIn .25s ease forwards}
+        .log-line .ok{color:var(--accent-green)}.log-line .warn{color:var(--accent-yellow)}.log-line .info{color:var(--accent-cyan)}
+        @keyframes logIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+        /* ===== DASHBOARD ===== */
+        .dashboard{display:none;position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:20px}
+        .dashboard.active{display:block;animation:fadeIn .4s ease}
+        @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+        /* Top Bar */
+        .top-bar{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:14px;margin-bottom:20px}
+        .top-bar-left{display:flex;align-items:center;gap:14px}
+        .top-bar-logo{font-size:22px;font-weight:800;letter-spacing:-1px}
+        .top-bar-repo{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-secondary);background:rgba(108,92,231,.08);padding:5px 12px;border-radius:8px;border:1px solid rgba(108,92,231,.15)}
+        .top-bar-right{display:flex;align-items:center;gap:10px}
+        .tb-btn{padding:7px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);transition:all .2s}
+        .tb-btn:hover{border-color:var(--accent-purple)}.tb-btn.primary{background:var(--gradient-1);border:none}
+
+        /* Tabs */
+        .tab-bar{display:flex;gap:4px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:14px;padding:5px;margin-bottom:20px;overflow-x:auto}
+        .tab{flex:1;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600;text-align:center;cursor:pointer;color:var(--text-secondary);transition:all .25s;white-space:nowrap;border:none;background:none}
+        .tab:hover{color:var(--text-primary);background:rgba(108,92,231,.05)}
+        .tab.active{background:rgba(108,92,231,.12);color:var(--accent-purple);box-shadow:0 0 20px rgba(108,92,231,.08)}
+        .tab-content{display:none;animation:tabIn .35s ease}
+        .tab-content.active{display:block}
+        @keyframes tabIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+        /* Score Cards */
+        .score-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+        .score-card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:22px;transition:all .3s;animation:fadeInUp .4s ease both}
+        .score-card:nth-child(2){animation-delay:.08s}.score-card:nth-child(3){animation-delay:.16s}.score-card:nth-child(4){animation-delay:.24s}
+        .score-card:hover{border-color:rgba(108,92,231,.3);transform:translateY(-2px)}
+        .sc-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+        .sc-label{font-size:12px;color:var(--text-secondary);font-weight:500}.sc-icon{font-size:18px}
+        .sc-value{font-size:34px;font-weight:800;letter-spacing:-1px;margin-bottom:4px}
+        .sc-detail{font-size:11px;color:var(--text-muted)}
+        .sc-detail .up{color:var(--accent-green)}.sc-detail .down{color:var(--accent-red)}
+
+        /* Cards */
+        .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+        .grid-1{margin-bottom:18px}
+        .card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:all .3s}
+        .card:hover{border-color:rgba(108,92,231,.2)}
+        .card.full{grid-column:1/-1}
+        .card-h{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
+        .card-t{font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+        .badge{font-size:10px;padding:3px 9px;border-radius:100px;font-weight:600}
+        .badge.purple{background:rgba(108,92,231,.1);color:var(--accent-purple)}
+        .badge.green{background:rgba(0,184,148,.1);color:var(--accent-green)}
+        .badge.cyan{background:rgba(0,206,201,.1);color:var(--accent-cyan)}
+        .card-b{padding:20px}
+
+        /* Tech Stack */
+        .tech-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+        .tech-item{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--bg-secondary);border-radius:10px;border:1px solid transparent;transition:all .2s}
+        .tech-item:hover{border-color:var(--border)}
+        .t-icon{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:18px;flex-shrink:0}
+        .t-icon.py{background:rgba(55,118,171,.12)}.t-icon.js{background:rgba(253,203,110,.12)}
+        .t-icon.ts{background:rgba(9,132,227,.12)}.t-icon.dk{background:rgba(9,132,227,.12)}
+        .t-icon.pg{background:rgba(108,92,231,.12)}.t-icon.rd{background:rgba(214,48,49,.12)}
+        .t-icon.go{background:rgba(0,184,148,.12)}.t-icon.rs{background:rgba(225,112,85,.12)}
+        .t-info{flex:1}.t-name{font-size:13px;font-weight:600;margin-bottom:1px}
+        .t-ver{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted)}
+        .t-status{font-size:10px;padding:3px 7px;border-radius:5px;font-weight:600;font-family:'JetBrains Mono',monospace}
+        .t-status.ok{background:rgba(0,184,148,.08);color:var(--accent-green)}
+        .t-status.warn{background:rgba(253,203,110,.08);color:var(--accent-yellow)}
+        .t-status.bad{background:rgba(214,48,49,.08);color:var(--accent-red)}
+
+        /* Version Matrix */
+        .v-row{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid rgba(30,30,53,.5);transition:background .15s;font-size:12px}
+        .v-row:hover{background:rgba(108,92,231,.02)}.v-row:last-child{border:none}
+        .v-row.head{color:var(--text-muted);font-size:10px;text-transform:uppercase;letter-spacing:1px}
+        .v-src{flex:1;font-family:'JetBrains Mono',monospace;color:var(--text-secondary)}
+        .v-lang{flex:1;font-weight:600}.v-val{flex:1;font-family:'JetBrains Mono',monospace;color:var(--accent-cyan)}
+        .v-st{flex:0 0 80px;text-align:right}
+        .v-ok{color:var(--accent-green);font-size:14px}
+        .v-bad{font-size:9px;padding:2px 7px;border-radius:4px;background:rgba(214,48,49,.1);color:var(--accent-red);font-weight:700}
+
+        /* Deps */
+        .dep-list{display:flex;flex-direction:column;gap:6px}
+        .dep{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg-secondary);border-radius:8px;transition:background .15s}
+        .dep:hover{background:var(--bg-card-hover)}
+        .dep-name{flex:1;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:500}
+        .dep-v{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted)}
+        .dep-l{font-family:'JetBrains Mono',monospace;font-size:11px}
+        .dep-l.ok{color:var(--accent-green)}.dep-l.warn{color:var(--accent-yellow)}.dep-l.bad{color:var(--accent-red)}
+
+        /* Security */
+        .sec-wrap{display:flex;align-items:center;gap:36px}
+        .circ-score{position:relative;width:130px;height:130px;flex-shrink:0}
+        .circ-score svg{transform:rotate(-90deg)}
+        .circ-score .bg{fill:none;stroke:var(--border);stroke-width:7}
+        .circ-score .prog{fill:none;stroke-width:7;stroke-linecap:round;transition:stroke-dashoffset 1.5s ease}
+        .circ-score .stxt{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+        .circ-score .snum{font-size:32px;font-weight:800;display:block}
+        .circ-score .slab{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px}
+        .sec-details{flex:1}
+        .sec-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(30,30,53,.3)}
+        .sec-row:last-child{border:none}
+        .sec-row-l{font-size:13px;color:var(--text-secondary)}
+        .sec-row-v{font-weight:600;font-family:'JetBrains Mono',monospace;font-size:12px}
+
+        /* Quality Bars */
+        .q-list{display:flex;flex-direction:column;gap:18px}
+        .q-head{display:flex;justify-content:space-between;margin-bottom:6px;font-size:12px}
+        .q-name{font-weight:600}.q-val{font-family:'JetBrains Mono',monospace;color:var(--text-muted)}
+        .q-bar{height:7px;background:var(--bg-secondary);border-radius:4px;overflow:hidden}
+        .q-fill{height:100%;border-radius:4px;transition:width 1.2s cubic-bezier(.22,1,.36,1);width:0}
+        .q-fill.g{background:var(--gradient-2)}.q-fill.y{background:var(--gradient-3)}.q-fill.p{background:var(--gradient-1)}
+
+        /* Insights */
+        .ins-list{display:flex;flex-direction:column;gap:14px}
+        .ins{padding:18px;background:var(--bg-secondary);border-radius:10px;border-left:3px solid var(--accent-purple)}
+        .ins.w{border-left-color:var(--accent-yellow)}.ins.d{border-left-color:var(--accent-red)}.ins.s{border-left-color:var(--accent-green)}
+        .ins-t{font-size:13px;font-weight:700;margin-bottom:5px;display:flex;align-items:center;gap:6px}
+        .ins-d{font-size:12px;color:var(--text-secondary);line-height:1.7}
+        .ins-d code{font-family:'JetBrains Mono',monospace;background:rgba(108,92,231,.08);padding:1px 5px;border-radius:3px;color:var(--accent-cyan);font-size:11px}
+
+        /* Architecture */
+        .arch-flow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+        .arch-box{padding:14px 20px;border-radius:10px;border:1px solid var(--border);background:var(--bg-secondary);font-size:12px;font-weight:600;text-align:center;min-width:110px;transition:all .25s}
+        .arch-box:hover{border-color:var(--accent-purple);transform:translateY(-2px)}
+        .arch-box .al{font-size:10px;color:var(--text-muted);margin-top:3px;font-weight:400}
+        .arch-box.hl{border-color:var(--accent-purple);background:rgba(108,92,231,.06)}
+        .arch-arr{font-size:18px;color:var(--accent-purple)}
+        .arch-meta{display:flex;justify-content:center;gap:20px;flex-wrap:wrap}
+        .arch-chip{text-align:center;padding:14px 20px;background:var(--bg-secondary);border-radius:8px}
+        .arch-chip-icon{font-size:20px;margin-bottom:3px}
+        .arch-chip-label{font-size:10px;color:var(--text-muted)}
+        .arch-chip-value{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent-cyan);margin-top:3px}
+
+        /* D3 Chart Containers */
+        .chart-container{width:100%;min-height:350px;display:flex;align-items:center;justify-content:center;position:relative}
+        .chart-container svg{overflow:visible}
+
+        /* Gource Canvas */
+        #gourceCanvas{width:100%;height:500px;border-radius:12px;background:var(--bg-primary);display:block}
+
+        /* Tooltip */
+        .d3-tooltip{position:absolute;background:var(--bg-card);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:12px;pointer-events:none;opacity:0;transition:opacity .15s;z-index:100;box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:220px}
+        .d3-tooltip.show{opacity:1}
+        .d3-tooltip .tt-label{color:var(--text-muted);font-size:10px;margin-bottom:3px}
+        .d3-tooltip .tt-value{font-family:'JetBrains Mono',monospace;color:var(--accent-cyan);font-weight:600}
+
+        /* Ask */
+        .ask-wrap{margin-bottom:18px}
+        .ask-input-w{display:flex;align-items:center;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:5px}
+        .ask-input{flex:1;background:none;border:none;outline:none;color:var(--text-primary);font-family:'Inter',sans-serif;font-size:13px;padding:12px 18px}
+        .ask-input::placeholder{color:var(--text-muted)}
+        .ask-btn{padding:11px 22px;background:var(--gradient-1);border:none;border-radius:10px;color:#fff;font-weight:600;cursor:pointer;font-size:13px}
+        .ask-res{margin-top:14px;padding:20px;background:var(--bg-card);border:1px solid var(--border);border-radius:14px;display:none}
+        .ask-res.active{display:block;animation:fadeInUp .3s ease}
+        .ask-res-h{font-size:11px;color:var(--accent-purple);font-weight:600;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+        .ask-res-t{font-size:13px;line-height:1.8;color:var(--text-secondary)}
+        .ask-res-t code{font-family:'JetBrains Mono',monospace;background:rgba(108,92,231,.08);padding:1px 5px;border-radius:3px;color:var(--accent-cyan);font-size:11px}
+
+        /* Contributor cards */
+        .contrib-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+        .contrib-card{background:var(--bg-secondary);border-radius:10px;padding:16px;text-align:center;border:1px solid transparent;transition:all .25s}
+        .contrib-card:hover{border-color:var(--accent-purple)}
+        .contrib-avatar{width:48px;height:48px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}
+        .contrib-name{font-size:13px;font-weight:600;margin-bottom:2px}
+        .contrib-commits{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-muted)}
+        .contrib-bar{height:4px;background:var(--border);border-radius:2px;margin-top:8px;overflow:hidden}
+        .contrib-bar-fill{height:100%;border-radius:2px}
+
+        /* Timeline legend */
+        .timeline-legend{display:flex;gap:16px;justify-content:center;margin-top:12px;font-size:11px;color:var(--text-muted)}
+        .timeline-legend span{display:flex;align-items:center;gap:4px}
+        .legend-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+        /* Footer */
+        .footer{text-align:center;padding:35px;color:var(--text-muted);font-size:12px}
+        .footer a{color:var(--accent-purple);text-decoration:none}
+
+        /* Responsive */
+        @media(max-width:900px){.score-cards,.tech-grid,.grid-2{grid-template-columns:1fr}.sec-wrap{flex-direction:column;align-items:flex-start}}
+        @media(max-width:600px){.top-bar{flex-direction:column;gap:10px}.arch-flow{flex-direction:column}.arch-arr{transform:rotate(90deg)}.tab{font-size:11px;padding:10px 8px}}
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div>
+
+    <!-- ===== HERO ===== -->
+    <section class="hero" id="hero">
+        <div class="hero-badge"><span class="dot"></span> Codebase Intelligence Agent</div>
+        <h1 class="hero-title"><span class="gradient-text">PINGER</span></h1>
+        <p class="hero-subtitle">Drop any GitHub repo and get a <strong>complete intelligence report</strong> — architecture, versions, security, stunning visualizations, and AI insights. Instantly.</p>
+        <div class="scan-container">
+            <div class="scan-input-wrapper">
+                <span class="scan-icon">🔗</span>
+                <input type="text" class="scan-input" id="repoInput" placeholder="https://github.com/user/repo" value="https://github.com/fastapi/fastapi"/>
+                <button class="scan-btn" onclick="startScan()">⚡ Scan Repo</button>
+            </div>
+            <p class="scan-hint">
+                Try: <code onclick="setRepo('https://github.com/fastapi/fastapi')">fastapi/fastapi</code> •
+                <code onclick="setRepo('https://github.com/vercel/next.js')">vercel/next.js</code> •
+                <code onclick="setRepo('https://github.com/django/django')">django/django</code>
+            </p>
+        </div>
+    </section>
+
+    <!-- ===== SCAN OVERLAY ===== -->
+    <div class="scan-overlay" id="scanOverlay">
+        <div class="scanner">
+            <canvas id="scanCanvas" width="400" height="400"></canvas>
+            <div class="scanner-ring"></div>
+            <div class="scanner-text" id="scannerText">Initializing PINGER agent...</div>
+            <div class="scanner-log" id="scannerLog"></div>
+        </div>
+    </div>
+
+    <!-- ===== DASHBOARD ===== -->
+    <section class="dashboard" id="dashboard">
+        <div class="top-bar">
+            <div class="top-bar-left">
+                <div class="top-bar-logo"><span class="gradient-text">PINGER</span></div>
+                <div class="top-bar-repo" id="dashRepo">fastapi/fastapi</div>
+            </div>
+            <div class="top-bar-right">
+                <button class="tb-btn" onclick="resetScan()">← New Scan</button>
+                <button class="tb-btn">📄 Export MD</button>
+                <button class="tb-btn primary">📊 Export HTML</button>
+            </div>
+        </div>
+
+        <!-- Score Cards -->
+        <div class="score-cards">
+            <div class="score-card" style="box-shadow:0 0 25px rgba(108,92,231,.08)">
+                <div class="sc-header"><span class="sc-label">Health Score</span><span class="sc-icon">💎</span></div>
+                <div class="sc-value" style="color:var(--accent-green)"><span class="counter" data-target="87">0</span><span style="font-size:16px;color:var(--text-muted)">/100</span></div>
+                <div class="sc-detail"><span class="up">▲ 12%</span> above average</div>
+            </div>
+            <div class="score-card">
+                <div class="sc-header"><span class="sc-label">Total Files</span><span class="sc-icon">📁</span></div>
+                <div class="sc-value"><span class="counter" data-target="1247">0</span></div>
+                <div class="sc-detail">across 68 directories</div>
+            </div>
+            <div class="score-card">
+                <div class="sc-header"><span class="sc-label">Dependencies</span><span class="sc-icon">📦</span></div>
+                <div class="sc-value"><span class="counter" data-target="43">0</span></div>
+                <div class="sc-detail"><span class="down">3 vulnerable</span> • 7 outdated</div>
+            </div>
+            <div class="score-card">
+                <div class="sc-header"><span class="sc-label">Tech Debt</span><span class="sc-icon">⏰</span></div>
+                <div class="sc-value">~<span class="counter" data-target="34">0</span>h</div>
+                <div class="sc-detail">estimated to resolve</div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tab-bar" id="tabBar">
+            <button class="tab active" data-tab="overview">📋 Overview</button>
+            <button class="tab" data-tab="viz">📊 Visualizations</button>
+            <button class="tab" data-tab="git">🎬 Git History</button>
+            <button class="tab" data-tab="security">🛡️ Security & Quality</button>
+            <button class="tab" data-tab="ai">🧠 AI Insights</button>
+        </div>
+
+        <!-- ========== TAB: OVERVIEW ========== -->
+        <div class="tab-content active" id="tab-overview">
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-h"><span class="card-t">🛠️ Tech Stack & Versions</span><span class="badge purple">8 detected</span></div>
+                    <div class="card-b">
+                        <div class="tech-grid">
+                            <div class="tech-item"><div class="t-icon py">🐍</div><div class="t-info"><div class="t-name">Python</div><div class="t-ver">v3.11.4</div></div><span class="t-status ok">✓ latest</span></div>
+                            <div class="tech-item"><div class="t-icon go">🚀</div><div class="t-info"><div class="t-name">FastAPI</div><div class="t-ver">v0.109.0</div></div><span class="t-status ok">✓ latest</span></div>
+                            <div class="tech-item"><div class="t-icon js">🟩</div><div class="t-info"><div class="t-name">Node.js</div><div class="t-ver">v20.11.0</div></div><span class="t-status ok">✓ latest</span></div>
+                            <div class="tech-item"><div class="t-icon ts">🔷</div><div class="t-info"><div class="t-name">TypeScript</div><div class="t-ver">v5.3.3</div></div><span class="t-status ok">✓ latest</span></div>
+                            <div class="tech-item"><div class="t-icon dk">🐳</div><div class="t-info"><div class="t-name">Docker</div><div class="t-ver">python:3.11-slim</div></div><span class="t-status warn">⚠ update</span></div>
+                            <div class="tech-item"><div class="t-icon pg">🐘</div><div class="t-info"><div class="t-name">PostgreSQL</div><div class="t-ver">v15.4</div></div><span class="t-status warn">⚠ v16</span></div>
+                            <div class="tech-item"><div class="t-icon rd">🔴</div><div class="t-info"><div class="t-name">Redis</div><div class="t-ver">v7.2</div></div><span class="t-status ok">✓ latest</span></div>
+                            <div class="tech-item"><div class="t-icon rs">📐</div><div class="t-info"><div class="t-name">Pydantic</div><div class="t-ver">v2.5.3</div></div><span class="t-status ok">✓ latest</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-h"><span class="card-t">🔍 Version Detection Matrix</span><span class="badge purple">cross-ref</span></div>
+                    <div class="card-b">
+                        <div class="v-row head"><div class="v-src">Source</div><div class="v-lang">Language</div><div class="v-val">Version</div><div class="v-st">Status</div></div>
+                        <div class="v-row"><div class="v-src">.python-version</div><div class="v-lang">🐍 Python</div><div class="v-val">3.11.4</div><div class="v-st"><span class="v-ok">✓</span></div></div>
+                        <div class="v-row"><div class="v-src">pyproject.toml</div><div class="v-lang">🐍 Python</div><div class="v-val">>=3.8</div><div class="v-st"><span class="v-ok">✓</span></div></div>
+                        <div class="v-row"><div class="v-src">Dockerfile</div><div class="v-lang">🐍 Python</div><div class="v-val">3.11-slim</div><div class="v-st"><span class="v-ok">✓</span></div></div>
+                        <div class="v-row"><div class="v-src">CI workflow</div><div class="v-lang">🐍 Python</div><div class="v-val">3.10</div><div class="v-st"><span class="v-bad">MISMATCH</span></div></div>
+                        <div class="v-row"><div class="v-src">.nvmrc</div><div class="v-lang">🟩 Node.js</div><div class="v-val">20.11.0</div><div class="v-st"><span class="v-ok">✓</span></div></div>
+                        <div class="v-row"><div class="v-src">package.json</div><div class="v-lang">🔷 TypeScript</div><div class="v-val">5.3.3</div><div class="v-st"><span class="v-ok">✓</span></div></div>
+                        <div class="v-row"><div class="v-src">docker-compose</div><div class="v-lang">🐘 PostgreSQL</div><div class="v-val">15.4</div><div class="v-st"><span class="v-ok">✓</span></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid-1"><div class="card">
+                <div class="card-h"><span class="card-t">🏗️ Architecture Map</span><span class="badge cyan">auto-detected</span></div>
+                <div class="card-b">
+                    <div style="text-align:center;margin-bottom:18px">
+                        <span style="font-size:12px;color:var(--text-muted)">Pattern: </span>
+                        <span style="font-size:12px;color:var(--accent-cyan);font-weight:700;font-family:'JetBrains Mono',monospace">Layered Architecture (API → Service → Repository)</span>
+                    </div>
+                    <div class="arch-flow">
+                        <div class="arch-box">🌐 Client<div class="al">HTTP / WS</div></div>
+                        <div class="arch-arr">→</div>
+                        <div class="arch-box hl">🚀 FastAPI Router<div class="al">/api/v1/*</div></div>
+                        <div class="arch-arr">→</div>
+                        <div class="arch-box">⚙️ Dependencies<div class="al">Auth, DB</div></div>
+                        <div class="arch-arr">→</div>
+                        <div class="arch-box hl">🧠 Service Layer<div class="al">Business Logic</div></div>
+                        <div class="arch-arr">→</div>
+                        <div class="arch-box">🗄️ SQLAlchemy<div class="al">ORM</div></div>
+                        <div class="arch-arr">→</div>
+                        <div class="arch-box">🐘 PostgreSQL<div class="al">Data Store</div></div>
+                    </div>
+                    <div class="arch-meta" style="margin-top:20px">
+                        <div class="arch-chip"><div class="arch-chip-icon">📁</div><div class="arch-chip-label">Entry Point</div><div class="arch-chip-value">main.py</div></div>
+                        <div class="arch-chip"><div class="arch-chip-icon">🛣️</div><div class="arch-chip-label">Routes</div><div class="arch-chip-value">14 endpoints</div></div>
+                        <div class="arch-chip"><div class="arch-chip-icon">🧩</div><div class="arch-chip-label">Models</div><div class="arch-chip-value">8 schemas</div></div>
+                        <div class="arch-chip"><div class="arch-chip-icon">🔑</div><div class="arch-chip-label">Auth</div><div class="arch-chip-value">OAuth2 + JWT</div></div>
+                        <div class="arch-chip"><div class="arch-chip-icon">🧪</div><div class="arch-chip-label">Tests</div><div class="arch-chip-value">pytest</div></div>
+                    </div>
+                </div>
+            </div></div>
+        </div>
+
+        <!-- ========== TAB: VISUALIZATIONS ========== -->
+        <div class="tab-content" id="tab-viz">
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-h"><span class="card-t">🎯 Language Breakdown</span><span class="badge purple">D3.js</span></div>
+                    <div class="card-b"><div class="chart-container" id="langDonut"></div></div>
+                </div>
+                <div class="card">
+                    <div class="card-h"><span class="card-t">🗺️ Codebase Treemap</span><span class="badge purple">D3.js</span></div>
+                    <div class="card-b"><div class="chart-container" id="treemapChart"></div></div>
+                </div>
+            </div>
+            <div class="grid-1"><div class="card">
+                <div class="card-h"><span class="card-t">🌐 Dependency Galaxy</span><span class="badge cyan">Interactive</span></div>
+                <div class="card-b"><div class="chart-container" id="depGalaxy" style="min-height:450px"></div></div>
+            </div></div>
+            <div class="grid-1"><div class="card">
+                <div class="card-h"><span class="card-t">☀️ Directory Sunburst</span><span class="badge purple">D3.js</span></div>
+                <div class="card-b"><div class="chart-container" id="sunburstChart" style="min-height:450px"></div></div>
+            </div></div>
+        </div>
+
+        <!-- ========== TAB: GIT HISTORY ========== -->
+        <div class="tab-content" id="tab-git">
+            <div class="grid-1"><div class="card">
+                <div class="card-h"><span class="card-t">🎬 Gource — Repository Evolution</span><span class="badge cyan">Live Animation</span></div>
+                <div class="card-b">
+                    <canvas id="gourceCanvas"></canvas>
+                    <div style="text-align:center;margin-top:12px">
+                        <button class="tb-btn" onclick="restartGource()" style="margin-right:8px">↻ Replay</button>
+                        <span style="font-size:11px;color:var(--text-muted)">Simulated git history visualization • Inspired by Gource</span>
+                    </div>
+                </div>
+            </div></div>
+            <div class="grid-1"><div class="card">
+                <div class="card-h"><span class="card-t">📈 Commit Activity Timeline</span><span class="badge purple">D3.js</span></div>
+                <div class="card-b">
+                    <div class="chart-container" id="commitTimeline" style="min-height:250px"></div>
+                    <div class="timeline-legend">
+                        <span><span class="legend-dot" style="background:var(--accent-purple)"></span> Commits</span>
+                        <span><span class="legend-dot" style="background:var(--accent-cyan)"></span> Contributors</span>
+                    </div>
+                </div>
+            </div></div>
+            <div class="grid-1"><div class="card">
+                <div class="card-h"><span class="card-t">👥 Top Contributors</span><span class="badge green">6 active</span></div>
+                <div class="card-b">
+                    <div class="contrib-grid">
+                        <div class="contrib-card"><div class="contrib-avatar" style="background:rgba(108,92,231,.15);color:var(--accent-purple)">ST</div><div class="contrib-name">Sebastián R.</div><div class="contrib-commits">2,847 commits</div><div class="contrib-bar"><div class="contrib-bar-fill" style="width:100%;background:var(--gradient-1)"></div></div></div>
+                        <div class="contrib-card"><div class="contrib-avatar" style="background:rgba(0,184,148,.15);color:var(--accent-green)">MA</div><div class="contrib-name">Marcelo A.</div><div class="contrib-commits">1,203 commits</div><div class="contrib-bar"><div class="contrib-bar-fill" style="width:42%;background:var(--gradient-2)"></div></div></div>
+                        <div class="contrib-card"><div class="contrib-avatar" style="background:rgba(0,206,201,.15);color:var(--accent-cyan)">DV</div><div class="contrib-name">David V.</div><div class="contrib-commits">847 commits</div><div class="contrib-bar"><div class="contrib-bar-fill" style="width:30%;background:linear-gradient(135deg,#00cec9,#0984e3)"></div></div></div>
+                        <div class="contrib-card"><div class="contrib-avatar" style="background:rgba(253,203,110,.15);color:var(--accent-yellow)">KR</div><div class="contrib-name">Krishna R.</div><div class="contrib-commits">624 commits</div><div class="contrib-bar"><div class="contrib-bar-fill" style="width:22%;background:var(--gradient-3)"></div></div></div>
+                        <div class="contrib-card"><div class="contrib-avatar" style="background:rgba(232,67,147,.15);color:var(--accent-pink)">LW</div><div class="contrib-name">Lisa W.</div><div class="contrib-commits">412 commits</div><div class="contrib-bar"><div class="contrib-bar-fill" style="width:14%;background:linear-gradient(135deg,#e84393,#6c5ce7)"></div></div></div>
+                        <div class="contrib-card"><div class="contrib-avatar" style="background:rgba(225,112,85,.15);color:var(--accent-orange)">JM</div><div class="contrib-name">James M.</div><div class="contrib-commits">298 commits</div><div class="contrib-bar"><div class="contrib-bar-fill" style="width:10%;background:linear-gradient(135deg,#e17055,#d63031)"></div></div></div>
+                    </div>
+                </div>
+            </div></div>
+        </div>
+
+        <!-- ========== TAB: SECURITY & QUALITY ========== -->
+        <div class="tab-content" id="tab-security">
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-h"><span class="card-t">🛡️ Security Posture</span><span class="badge green">Good</span></div>
+                    <div class="card-b">
+                        <div class="sec-wrap">
+                            <div class="circ-score">
+                                <svg width="130" height="130" viewBox="0 0 130 130">
+                                    <circle class="bg" cx="65" cy="65" r="55"></circle>
+                                    <circle class="prog" cx="65" cy="65" r="55" stroke="url(#sg)" stroke-dasharray="345.6" stroke-dashoffset="55" id="scoreCircle"></circle>
+                                    <defs><linearGradient id="sg" x1="0%" y1="0%" x2="100%"><stop offset="0%" style="stop-color:#00b894"/><stop offset="100%" style="stop-color:#00cec9"/></linearGradient></defs>
+                                </svg>
+                                <div class="stxt"><span class="snum" style="color:var(--accent-green)">84</span><span class="slab">Score</span></div>
+                            </div>
+                            <div class="sec-details">
+                                <div class="sec-row"><span class="sec-row-l">🔴 Critical</span><span class="sec-row-v" style="color:var(--accent-red)">1</span></div>
+                                <div class="sec-row"><span class="sec-row-l">🟡 High</span><span class="sec-row-v" style="color:var(--accent-yellow)">2</span></div>
+                                <div class="sec-row"><span class="sec-row-l">🔵 Medium</span><span class="sec-row-v" style="color:var(--accent-blue)">5</span></div>
+                                <div class="sec-row"><span class="sec-row-l">🟢 Low / Info</span><span class="sec-row-v" style="color:var(--accent-green)">12</span></div>
+                                <div class="sec-row"><span class="sec-row-l">🔐 .env in .gitignore</span><span class="sec-row-v" style="color:var(--accent-green)">Yes</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-h"><span class="card-t">📊 Code Quality</span><span class="badge purple">AI-scored</span></div>
+                    <div class="card-b">
+                        <div class="q-list">
+                            <div><div class="q-head"><span class="q-name">Test Coverage</span><span class="q-val">78%</span></div><div class="q-bar"><div class="q-fill g" data-width="78"></div></div></div>
+                            <div><div class="q-head"><span class="q-name">Documentation</span><span class="q-val">65%</span></div><div class="q-bar"><div class="q-fill y" data-width="65"></div></div></div>
+                            <div><div class="q-head"><span class="q-name">Consistency</span><span class="q-val">91%</span></div><div class="q-bar"><div class="q-fill g" data-width="91"></div></div></div>
+                            <div><div class="q-head"><span class="q-name">Complexity</span><span class="q-val">Low (4.2)</span></div><div class="q-bar"><div class="q-fill p" data-width="85"></div></div></div>
+                            <div><div class="q-head"><span class="q-name">Duplication</span><span class="q-val">3.1%</span></div><div class="q-bar"><div class="q-fill g" data-width="97"></div></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid-1"><div class="card">
+                <div class="card-h"><span class="card-t">📦 Dependency Health</span><span class="badge purple">43 total</span></div>
+                <div class="card-b">
+                    <div class="dep-list">
+                        <div class="dep"><span class="dep-name">fastapi</span><span class="dep-v">0.109.0</span><span class="dep-l ok">→ 0.109.0 ✓</span></div>
+                        <div class="dep"><span class="dep-name">uvicorn</span><span class="dep-v">0.25.0</span><span class="dep-l warn">→ 0.27.0 ⬆</span></div>
+                        <div class="dep"><span class="dep-name">sqlalchemy</span><span class="dep-v">2.0.23</span><span class="dep-l ok">→ 2.0.23 ✓</span></div>
+                        <div class="dep"><span class="dep-name">pydantic</span><span class="dep-v">2.5.3</span><span class="dep-l ok">→ 2.5.3 ✓</span></div>
+                        <div class="dep"><span class="dep-name">python-jose</span><span class="dep-v">3.3.0</span><span class="dep-l bad">→ VULNERABLE 🚨</span></div>
+                        <div class="dep"><span class="dep-name">httpx</span><span class="dep-v">0.25.2</span><span class="dep-l warn">→ 0.26.0 ⬆</span></div>
+                        <div class="dep"><span class="dep-name">alembic</span><span class="dep-v">1.13.0</span><span class="dep-l ok">→ 1.13.0 ✓</span></div>
+                        <div class="dep"><span class="dep-name">celery</span><span class="dep-v">5.3.4</span><span class="dep-l warn">→ 5.3.6 ⬆</span></div>
+                    </div>
+                </div>
+            </div></div>
+        </div>
+
+        <!-- ========== TAB: AI INSIGHTS ========== -->
+        <div class="tab-content" id="tab-ai">
+            <div class="ask-wrap">
+                <div class="ask-input-w">
+                    <input type="text" class="ask-input" id="askInput" placeholder='🧠 Ask anything... "How does authentication work?"'/>
+                    <button class="ask-btn" onclick="askQuestion()">Ask Agent</button>
+                </div>
+                <div class="ask-res" id="askRes">
+                    <div class="ask-res-h">🧠 PINGER Agent Response</div>
+                    <div class="ask-res-t" id="askResText"></div>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-h"><span class="card-t">🧠 AI Insights</span><span class="badge cyan">Cerebras</span></div>
+                    <div class="card-b">
+                        <div class="ins-list">
+                            <div class="ins s"><div class="ins-t">✅ Strong Architecture</div><div class="ins-d">Clean layered architecture with proper separation. Dependency injection used consistently via FastAPI's <code>Depends()</code> pattern.</div></div>
+                            <div class="ins w"><div class="ins-t">⚠️ CI/CD Version Mismatch</div><div class="ins-d">GitHub Actions uses Python 3.10 but project specifies 3.11.4. Could cause bugs with <code>ExceptionGroup</code> and <code>TaskGroup</code> syntax.</div></div>
+                            <div class="ins d"><div class="ins-t">🚨 SQL Injection Risk</div><div class="ins-d">Found raw SQL in <code>app/db/queries.py:L47</code> without parameterized queries. Use SQLAlchemy's <code>text()</code> with bound params.</div></div>
+                            <div class="ins"><div class="ins-t">💡 Performance Tip</div><div class="ins-d"><code>/api/v1/users</code> loads all relations eagerly. Use <code>selectinload()</code> instead of <code>joinedload()</code> for the N+1 pattern.</div></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-h"><span class="card-t">📋 Executive Summary</span><span class="badge purple">auto-gen</span></div>
+                    <div class="card-b">
+                        <h4 style="font-size:13px;color:var(--accent-cyan);margin-bottom:10px">🏢 Project Overview</h4>
+                        <p style="font-size:12px;color:var(--text-secondary);line-height:1.8;margin-bottom:18px">
+                            A <strong>production-grade REST API</strong> built with FastAPI and Python 3.11. Layered architecture with PostgreSQL, Redis caching, and Celery for background tasks. OAuth2 + JWT auth.
+                        </p>
+                        <h4 style="font-size:13px;color:var(--accent-cyan);margin-bottom:10px">🎯 Key Findings</h4>
+                        <div style="font-size:12px;color:var(--text-secondary);line-height:2">
+                            ✅ Well-structured with consistent patterns<br>
+                            ✅ Good test coverage at 78%<br>
+                            ⚠️ 3 vulnerable dependencies<br>
+                            ⚠️ Python version mismatch in CI<br>
+                            🚨 1 SQL injection vector found<br>
+                            💡 5 performance optimizations identified
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">Built with 🧠 by <a href="#">PINGER</a> — Codebase Intelligence Agent • Powered by Cerebras • Visualized with D3.js</div>
+    </section>
+
+    <!-- D3 Tooltip -->
+    <div class="d3-tooltip" id="tooltip"></div>
+
+    <script>
+    /* ===================================================
+       CORE UI LOGIC
+       =================================================== */
+    function setRepo(u){document.getElementById('repoInput').value=u}
+
+    const scanLogs=[
+        {t:'→ Connecting to GitHub API...',c:'info'},{t:'✓ Repository found: fastapi/fastapi',c:'ok'},
+        {t:'→ Authenticating with token...',c:'info'},{t:'✓ Access granted (private repos supported)',c:'ok'},
+        {t:'→ Scanning file tree (1,247 files)...',c:'info'},{t:'→ Detecting: Python, TypeScript, YAML',c:'info'},
+        {t:'✓ Language versions extracted',c:'ok'},{t:'→ Parsing pyproject.toml...',c:'info'},
+        {t:'→ Parsing requirements.txt...',c:'info'},{t:'✓ 43 dependencies mapped',c:'ok'},
+        {t:'→ .python-version → 3.11.4',c:'info'},{t:'→ Dockerfile → python:3.11-slim',c:'info'},
+        {t:'→ CI workflow → python 3.10',c:'info'},{t:'⚠ MISMATCH: CI Python 3.10 vs project 3.11.4',c:'warn'},
+        {t:'→ Cross-referencing CVE database...',c:'info'},{t:'⚠ python-jose 3.3.0 vulnerable',c:'warn'},
+        {t:'→ Analyzing architecture...',c:'info'},{t:'✓ Layered Architecture detected',c:'ok'},
+        {t:'→ Building D3.js visualizations...',c:'info'},{t:'✓ 6 charts generated',c:'ok'},
+        {t:'→ Rendering Gource animation...',c:'info'},{t:'✓ Git history parsed (2,847 commits)',c:'ok'},
+        {t:'→ Sending to Cerebras LLM...',c:'info'},{t:'✓ AI insights ready (4 findings)',c:'ok'},
+        {t:'→ Computing scores...',c:'info'},{t:'✓ SCAN COMPLETE',c:'ok'},
+    ];
+    const scanStatus=['Connecting to GitHub...','Scanning file tree...','Extracting versions...','Mapping dependencies...','Cross-referencing CVEs...','Detecting architecture...','Building visualizations...','Running AI analysis...','Finalizing report...'];
+
+    // === PARTICLE SCANNER ===
+    let scanParticles=[];
+    function initScanParticles(){
+        const c=document.getElementById('scanCanvas'),ctx=c.getContext('2d');
+        scanParticles=[];
+        for(let i=0;i<60;i++) scanParticles.push({x:200,y:200,vx:(Math.random()-.5)*3,vy:(Math.random()-.5)*3,r:Math.random()*2+1,a:Math.random(),color:['#6c5ce7','#00cec9','#e84393','#0984e3'][Math.floor(Math.random()*4)]});
+        function draw(){
+            ctx.clearRect(0,0,400,400);
+            scanParticles.forEach(p=>{
+                p.x+=p.vx;p.y+=p.vy;
+                const dx=200-p.x,dy=200-p.y,d=Math.sqrt(dx*dx+dy*dy);
+                if(d>150){p.vx+=dx*.002;p.vy+=dy*.002}
+                p.vx*=.99;p.vy*=.99;
+                ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+                ctx.fillStyle=p.color;ctx.globalAlpha=p.a*.6;ctx.fill();ctx.globalAlpha=1;
+            });
+            if(document.getElementById('scanOverlay').classList.contains('active')) requestAnimationFrame(draw);
+        }
+        draw();
+    }
+
+    function startScan(){
+        const repo=document.getElementById('repoInput').value;if(!repo)return;
+        const ov=document.getElementById('scanOverlay'),log=document.getElementById('scannerLog'),st=document.getElementById('scannerText');
+        ov.classList.add('active');log.innerHTML='';
+        initScanParticles();
+        let i=0,si=0;
+        const sti=setInterval(()=>{if(si<scanStatus.length)st.textContent=scanStatus[si++]},550);
+        const li=setInterval(()=>{
+            if(i<scanLogs.length){
+                const l=document.createElement('div');l.className='log-line';
+                l.innerHTML='<span class="'+scanLogs[i].c+'">'+scanLogs[i].t+'</span>';
+                log.appendChild(l);log.scrollTop=log.scrollHeight;i++;
+            }else{
+                clearInterval(li);clearInterval(sti);
+                setTimeout(()=>{
+                    ov.classList.remove('active');
+                    document.getElementById('hero').style.display='none';
+                    document.getElementById('dashboard').classList.add('active');
+                    document.getElementById('dashRepo').textContent=repo.replace('https://github.com/','').replace('https://gitlab.com/','');
+                    animateCounters();
+                    setTimeout(animateBars,200);
+                    setTimeout(()=>{renderAllD3();initGource()},400);
+                },700);
+            }
+        },150);
+    }
+
+    function resetScan(){
+        document.getElementById('dashboard').classList.remove('active');
+        document.getElementById('hero').style.display='flex';
+        document.getElementById('askRes').classList.remove('active');
+        // Reset tabs
+        document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+        document.querySelector('[data-tab="overview"]').classList.add('active');
+        document.getElementById('tab-overview').classList.add('active');
+        // Clear charts
+        ['langDonut','treemapChart','depGalaxy','sunburstChart','commitTimeline'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=''});
+        d3ChartsRendered=false;
+        if(gourceAnim)cancelAnimationFrame(gourceAnim);
+    }
+
+    // === TABS ===
+    document.getElementById('tabBar').addEventListener('click',function(e){
+        const btn=e.target.closest('.tab');if(!btn)return;
+        const tabName=btn.dataset.tab;
+        document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-'+tabName).classList.add('active');
+        if(tabName==='viz')setTimeout(renderAllD3,80);
+        if(tabName==='git'){setTimeout(initGource,80);setTimeout(renderCommitTimeline,150)}
+        if(tabName==='security')setTimeout(animateBars,80);
+    });
+
+    // === COUNTERS ===
+    function animateCounters(){
+        document.querySelectorAll('.counter').forEach(el=>{
+            const target=+el.dataset.target;let current=0;const step=target/50;
+            const timer=setInterval(()=>{current+=step;if(current>=target){el.textContent=target.toLocaleString();clearInterval(timer)}else el.textContent=Math.floor(current).toLocaleString()},25);
+        });
+    }
+    function animateBars(){document.querySelectorAll('.q-fill').forEach(b=>{b.style.width=b.dataset.width+'%'})}
+
+    // === ASK ANYTHING ===
+    const answers={
+        auth:'This codebase uses <strong>OAuth2 with JWT tokens</strong>. Flow:<br><br>1. Credentials → <code>POST /api/v1/auth/login</code><br>2. Validated via <code>passlib</code> hashing<br>3. JWT generated with <code>python-jose</code> (RS256)<br>4. 30-min expiry token returned<br>5. Protected routes use <code>Depends(get_current_user)</code><br><br>⚠️ <code>python-jose 3.3.0</code> is vulnerable — migrate to <code>PyJWT</code>.',
+        db:'Uses <strong>PostgreSQL 15.4</strong> via <strong>SQLAlchemy 2.0</strong>.<br><br>• Async via <code>asyncpg</code><br>• Migrations: <code>Alembic 1.13.0</code><br>• 8 models in <code>app/models/</code><br>• DI via <code>get_db()</code><br><br>Tables: <code>users</code>, <code>posts</code>, <code>comments</code>, <code>tags</code>, <code>user_roles</code>',
+        def:'This is a <strong>FastAPI REST API</strong> with 14 endpoints, OAuth2+JWT auth, PostgreSQL, Redis, and Celery. Layered architecture, health score 87/100, 78% test coverage. Key concerns: CI version mismatch, 1 vulnerable dep (<code>python-jose</code>). Want to dig deeper into any area?'
+    };
+    function askQuestion(){
+        const q=document.getElementById('askInput').value.toLowerCase(),r=document.getElementById('askRes'),rt=document.getElementById('askResText');
+        let a=answers.def;
+        if(q.includes('auth')||q.includes('login')||q.includes('jwt'))a=answers.auth;
+        else if(q.includes('db')||q.includes('sql')||q.includes('postgres')||q.includes('database'))a=answers.db;
+        rt.innerHTML='';r.classList.add('active');
+        let i=0;const iv=setInterval(()=>{if(i<a.length){if(a[i]==='<'){const ci=a.indexOf('>',i);rt.innerHTML+=a.substring(i,ci+1);i=ci+1}else{rt.innerHTML+=a[i];i++}}else clearInterval(iv)},6);
+    }
+    document.getElementById('repoInput').addEventListener('keypress',e=>{if(e.key==='Enter')startScan()});
+    document.getElementById('askInput').addEventListener('keypress',e=>{if(e.key==='Enter')askQuestion()});
+
+    /* ===================================================
+       D3.js VISUALIZATIONS
+       =================================================== */
+    const C={purple:'#6c5ce7',blue:'#0984e3',cyan:'#00cec9',green:'#00b894',yellow:'#fdcb6e',orange:'#e17055',red:'#d63031',pink:'#e84393'};
+    const tooltip=d3.select('#tooltip');
+    function showTip(e,html){tooltip.html(html).classed('show',true).style('left',(e.pageX+14)+'px').style('top',(e.pageY-12)+'px')}
+    function hideTip(){tooltip.classed('show',false)}
+
+    let d3ChartsRendered=false;
+    function renderAllD3(){
+        if(d3ChartsRendered)return;d3ChartsRendered=true;
+        renderLangDonut();renderTreemap();renderDepGalaxy();renderSunburst();renderCommitTimeline();
+    }
+
+    // ── 1. LANGUAGE DONUT ──
+    function renderLangDonut(){
+        const el=document.getElementById('langDonut');if(!el)return;el.innerHTML='';
+        const data=[{name:'Python',value:62,color:C.blue},{name:'TypeScript',value:18,color:C.cyan},{name:'YAML',value:8,color:C.yellow},{name:'Dockerfile',value:5,color:C.purple},{name:'Shell',value:4,color:C.green},{name:'Other',value:3,color:C.pink}];
+        const w=340,h=340,r=Math.min(w,h)/2-20;
+        const svg=d3.select(el).append('svg').attr('width',w).attr('height',h).append('g').attr('transform','translate('+w/2+','+h/2+')');
+        const arc=d3.arc().innerRadius(r*.55).outerRadius(r);
+        const arcHover=d3.arc().innerRadius(r*.55).outerRadius(r+10);
+        const pie=d3.pie().value(d=>d.value).sort(null).padAngle(.02);
+        const paths=svg.selectAll('path').data(pie(data)).join('path')
+            .attr('fill',d=>d.data.color).attr('stroke','#111120').attr('stroke-width',2).style('cursor','pointer')
+            .style('opacity',0);
+        paths.transition().duration(800).delay((_,i)=>i*80).style('opacity',1)
+            .attrTween('d',function(d){const i=d3.interpolate({startAngle:d.startAngle,endAngle:d.startAngle},d);return t=>arc(i(t))});
+        // Labels
+        const labelArc=d3.arc().innerRadius(r*.8).outerRadius(r*.8);
+        svg.selectAll('.label').data(pie(data)).join('text').attr('class','label')
+            .attr('transform',d=>'translate('+labelArc.centroid(d)+')')
+            .attr('text-anchor','middle').attr('font-size','11px').attr('fill','#e8e8f0').attr('font-weight','600')
+            .text(d=>d.data.value>4?d.data.name:'').style('opacity',0).transition().delay(800).duration(300).style('opacity',1);
+        // Center
+        svg.append('text').attr('text-anchor','middle').attr('dy','-5').attr('fill','#e8e8f0').attr('font-size','28px').attr('font-weight','800').text('1,247');
+        svg.append('text').attr('text-anchor','middle').attr('dy','18').attr('fill','#555570').attr('font-size','11px').text('files');
+        // Interaction
+        paths.on('mouseover',function(e,d){d3.select(this).transition().duration(150).attr('d',arcHover(d));showTip(e,'<div class="tt-label">'+d.data.name+'</div><div class="tt-value">'+d.data.value+'% of codebase</div>')})
+            .on('mouseout',function(e,d){d3.select(this).transition().duration(150).attr('d',arc(d));hideTip()})
+            .on('mousemove',e=>tooltip.style('left',(e.pageX+14)+'px').style('top',(e.pageY-12)+'px'));
+    }
+
+    // ── 2. TREEMAP ──
+    function renderTreemap(){
+        const el=document.getElementById('treemapChart');if(!el)return;el.innerHTML='';
+        const data={name:'root',children:[
+            {name:'app',children:[{name:'api/',value:4200,lang:'Python'},{name:'models/',value:2800,lang:'Python'},{name:'services/',value:3500,lang:'Python'},{name:'core/',value:1800,lang:'Python'},{name:'db/',value:1200,lang:'Python'}]},
+            {name:'frontend',children:[{name:'components/',value:3100,lang:'TypeScript'},{name:'pages/',value:2200,lang:'TypeScript'},{name:'hooks/',value:800,lang:'TypeScript'}]},
+            {name:'config',children:[{name:'docker/',value:600,lang:'YAML'},{name:'ci/',value:400,lang:'YAML'},{name:'scripts/',value:500,lang:'Shell'}]},
+            {name:'tests',children:[{name:'unit/',value:2400,lang:'Python'},{name:'integration/',value:1600,lang:'Python'}]}
+        ]};
+        const langColors={Python:C.blue,TypeScript:C.cyan,YAML:C.yellow,Shell:C.green};
+        const w=el.clientWidth||500,h=350;
+        const svg=d3.select(el).append('svg').attr('width',w).attr('height',h);
+        const root=d3.treemap().size([w,h]).padding(3).round(true)(d3.hierarchy(data).sum(d=>d.value).sort((a,b)=>b.value-a.value));
+        const cell=svg.selectAll('g').data(root.leaves()).join('g').attr('transform',d=>'translate('+d.x0+','+d.y0+')');
+        cell.append('rect').attr('width',d=>d.x1-d.x0).attr('height',d=>d.y1-d.y0).attr('rx',4)
+            .attr('fill',d=>langColors[d.data.lang]||C.purple).attr('opacity',.18)
+            .attr('stroke',d=>langColors[d.data.lang]||C.purple).attr('stroke-opacity',.35).style('cursor','pointer')
+            .on('mouseover',function(e,d){d3.select(this).transition().duration(100).attr('opacity',.45);showTip(e,'<div class="tt-label">'+d.data.name+'</div><div class="tt-value">'+d.data.value.toLocaleString()+' lines • '+d.data.lang+'</div>')})
+            .on('mouseout',function(){d3.select(this).transition().duration(100).attr('opacity',.18);hideTip()})
+            .on('mousemove',e=>tooltip.style('left',(e.pageX+14)+'px').style('top',(e.pageY-12)+'px'));
+        cell.append('text').attr('x',6).attr('y',18).attr('font-size','11px').attr('font-weight','600').attr('fill','#e8e8f0')
+            .text(d=>(d.x1-d.x0>55&&d.y1-d.y0>25)?d.data.name:'');
+        cell.append('text').attr('x',6).attr('y',32).attr('font-size','9px').attr('fill','#555570').attr('font-family','JetBrains Mono,monospace')
+            .text(d=>(d.x1-d.x0>65&&d.y1-d.y0>38)?d.data.value.toLocaleString()+' loc':'');
+    }
+
+    // ── 3. DEPENDENCY GALAXY ──
+    function renderDepGalaxy(){
+        const el=document.getElementById('depGalaxy');if(!el)return;el.innerHTML='';
+        const nodes=[
+            {id:'fastapi',group:'core',r:28,status:'ok'},{id:'uvicorn',group:'core',r:20,status:'warn'},
+            {id:'sqlalchemy',group:'db',r:24,status:'ok'},{id:'pydantic',group:'core',r:22,status:'ok'},
+            {id:'python-jose',group:'auth',r:18,status:'bad'},{id:'httpx',group:'http',r:16,status:'warn'},
+            {id:'alembic',group:'db',r:16,status:'ok'},{id:'celery',group:'async',r:20,status:'warn'},
+            {id:'redis',group:'cache',r:18,status:'ok'},{id:'pytest',group:'test',r:20,status:'ok'},
+            {id:'passlib',group:'auth',r:14,status:'ok'},{id:'starlette',group:'core',r:18,status:'ok'},
+            {id:'asyncpg',group:'db',r:14,status:'ok'},{id:'gunicorn',group:'core',r:14,status:'ok'},
+            {id:'jinja2',group:'tmpl',r:12,status:'ok'},{id:'pyjwt',group:'auth',r:12,status:'ok'},
+        ];
+        const links=[
+            {source:'fastapi',target:'starlette'},{source:'fastapi',target:'pydantic'},{source:'fastapi',target:'uvicorn'},
+            {source:'sqlalchemy',target:'asyncpg'},{source:'sqlalchemy',target:'alembic'},{source:'fastapi',target:'python-jose'},
+            {source:'fastapi',target:'httpx'},{source:'celery',target:'redis'},{source:'fastapi',target:'jinja2'},
+            {source:'python-jose',target:'pyjwt'},{source:'fastapi',target:'passlib'},{source:'fastapi',target:'gunicorn'},
+            {source:'pytest',target:'httpx'},{source:'fastapi',target:'sqlalchemy'},{source:'fastapi',target:'celery'},
+        ];
+        const gCol={core:C.purple,db:C.blue,auth:C.red,http:C.cyan,async:C.orange,cache:C.red,test:C.green,tmpl:C.yellow};
+        const sCol={ok:C.green,warn:C.yellow,bad:C.red};
+        const w=el.clientWidth||800,h=450;
+        const svg=d3.select(el).append('svg').attr('width',w).attr('height',h);
+        // Glow filter
+        const defs=svg.append('defs');
+        const f=defs.append('filter').attr('id','glow');
+        f.append('feGaussianBlur').attr('stdDeviation','3.5').attr('result','b');
+        f.append('feMerge').selectAll('feMergeNode').data(['b','SourceGraphic']).join('feMergeNode').attr('in',d=>d);
+
+        const sim=d3.forceSimulation(nodes)
+            .force('link',d3.forceLink(links).id(d=>d.id).distance(85))
+            .force('charge',d3.forceManyBody().strength(-180))
+            .force('center',d3.forceCenter(w/2,h/2))
+            .force('collision',d3.forceCollide().radius(d=>d.r+6));
+
+        const link=svg.append('g').selectAll('line').data(links).join('line')
+            .attr('stroke','#1e1e35').attr('stroke-opacity',.5).attr('stroke-width',1);
+
+        const node=svg.append('g').selectAll('g').data(nodes).join('g').style('cursor','pointer')
+            .call(d3.drag().on('start',(e,d)=>{if(!e.active)sim.alphaTarget(.3).restart();d.fx=d.x;d.fy=d.y})
+            .on('drag',(e,d)=>{d.fx=e.x;d.fy=e.y}).on('end',(e,d)=>{if(!e.active)sim.alphaTarget(0);d.fx=null;d.fy=null}));
+
+        node.append('circle').attr('r',d=>d.r).attr('fill',d=>gCol[d.group]||C.purple).attr('fill-opacity',.12)
+            .attr('stroke',d=>sCol[d.status]).attr('stroke-width',2).attr('filter','url(#glow)');
+        node.append('text').text(d=>d.id).attr('text-anchor','middle').attr('dy','.35em')
+            .attr('font-size',d=>d.r>18?'10px':'8px').attr('fill','#e8e8f0').attr('font-weight','500').attr('font-family','JetBrains Mono,monospace');
+        node.on('mouseover',function(e,d){d3.select(this).select('circle').transition().duration(120).attr('r',d.r+6).attr('fill-opacity',.28);showTip(e,'<div class="tt-label">'+d.id+'</div><div class="tt-value">Group: '+d.group+' • Status: '+d.status+'</div>')})
+            .on('mouseout',function(e,d){d3.select(this).select('circle').transition().duration(120).attr('r',d.r).attr('fill-opacity',.12);hideTip()})
+            .on('mousemove',e=>tooltip.style('left',(e.pageX+14)+'px').style('top',(e.pageY-12)+'px'));
+
+        sim.on('tick',()=>{
+            link.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
+            node.attr('transform',d=>'translate('+d.x+','+d.y+')');
+        });
+    }
+
+    // ── 4. SUNBURST ──
+    function renderSunburst(){
+        const el=document.getElementById('sunburstChart');if(!el)return;el.innerHTML='';
+        const data={name:'root',children:[
+            {name:'app',children:[
+                {name:'api',children:[{name:'routes.py',value:420},{name:'deps.py',value:180},{name:'middleware.py',value:210}]},
+                {name:'models',children:[{name:'user.py',value:280},{name:'post.py',value:190},{name:'comment.py',value:150}]},
+                {name:'services',children:[{name:'auth.py',value:350},{name:'user_svc.py',value:300},{name:'post_svc.py',value:280}]},
+                {name:'core',children:[{name:'config.py',value:180},{name:'security.py',value:220}]},
+                {name:'db',children:[{name:'session.py',value:120},{name:'queries.py',value:200}]}
+            ]},
+            {name:'frontend',children:[
+                {name:'components',children:[{name:'Header.tsx',value:310},{name:'Dashboard.tsx',value:400},{name:'Chart.tsx',value:250}]},
+                {name:'pages',children:[{name:'Home.tsx',value:220},{name:'Login.tsx',value:180},{name:'Profile.tsx',value:200}]},
+                {name:'hooks',children:[{name:'useAuth.ts',value:140},{name:'useApi.ts',value:160}]}
+            ]},
+            {name:'tests',children:[{name:'test_auth.py',value:240},{name:'test_users.py',value:200},{name:'test_posts.py',value:180},{name:'conftest.py',value:120}]},
+            {name:'config',children:[{name:'Dockerfile',value:80},{name:'docker-compose.yml',value:120},{name:'ci.yml',value:100}]}
+        ]};
+        const w=el.clientWidth||600,h=450,radius=Math.min(w,h)/2;
+        const svg=d3.select(el).append('svg').attr('width',w).attr('height',h).append('g').attr('transform','translate('+w/2+','+h/2+')');
+        const root=d3.partition().size([2*Math.PI,radius])(d3.hierarchy(data).sum(d=>d.value).sort((a,b)=>b.value-a.value));
+        const arc=d3.arc().startAngle(d=>d.x0).endAngle(d=>d.x1).innerRadius(d=>d.y0).outerRadius(d=>d.y1-1).padAngle(.005).padRadius(radius/2);
+        const color=d3.scaleOrdinal().range([C.purple,C.blue,C.cyan,C.green,C.yellow,C.orange,C.pink,C.red]);
+        const paths=svg.selectAll('path').data(root.descendants().filter(d=>d.depth)).join('path')
+            .attr('fill',d=>{let p=d;while(p.depth>1)p=p.parent;return color(p.data.name)})
+            .attr('fill-opacity',d=>.25+d.depth*.15)
+            .attr('stroke','#111120').attr('stroke-width',1).style('cursor','pointer');
+        paths.transition().duration(800).delay((_,i)=>i*15)
+            .attrTween('d',function(d){const i=d3.interpolate({x0:0,x1:0,y0:d.y0,y1:d.y1},d);return t=>arc(i(t))});
+        setTimeout(()=>{
+            paths.on('mouseover',function(e,d){d3.select(this).transition().duration(80).attr('fill-opacity',.65);
+                const p=d.ancestors().map(a=>a.data.name).reverse().slice(1).join('/');
+                showTip(e,'<div class="tt-label">'+p+'</div><div class="tt-value">'+(d.value?d.value+' lines':d.children?d.children.length+' items':'')+'</div>')})
+            .on('mouseout',function(e,d){d3.select(this).transition().duration(80).attr('fill-opacity',.25+d.depth*.15);hideTip()})
+            .on('mousemove',e=>tooltip.style('left',(e.pageX+14)+'px').style('top',(e.pageY-12)+'px'));
+        },1000);
+    }
+
+    // ── 5. COMMIT TIMELINE ──
+    function renderCommitTimeline(){
+        const el=document.getElementById('commitTimeline');if(!el||el.querySelector('svg'))return;el.innerHTML='';
+        const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb'];
+        const data=months.map(m=>({month:m,commits:Math.floor(Math.random()*200+80),contributors:Math.floor(Math.random()*8+3)}));
+        const w=el.clientWidth||800,h=230,m={top:20,right:30,bottom:30,left:40},iw=w-m.left-m.right,ih=h-m.top-m.bottom;
+        const svg=d3.select(el).append('svg').attr('width',w).attr('height',h).append('g').attr('transform','translate('+m.left+','+m.top+')');
+        const x=d3.scaleBand().domain(data.map(d=>d.month)).range([0,iw]).padding(.15);
+        const y=d3.scaleLinear().domain([0,d3.max(data,d=>d.commits)*1.1]).range([ih,0]);
+        // Grid
+        svg.append('g').selectAll('line').data(y.ticks(5)).join('line')
+            .attr('x1',0).attr('x2',iw).attr('y1',d=>y(d)).attr('y2',d=>y(d)).attr('stroke','#1e1e35').attr('stroke-opacity',.4);
+        // Gradient
+        const grad=svg.append('defs').append('linearGradient').attr('id','barG').attr('x1','0').attr('y1','0').attr('x2','0').attr('y2','1');
+        grad.append('stop').attr('offset','0%').attr('stop-color',C.purple);
+        grad.append('stop').attr('offset','100%').attr('stop-color',C.blue);
+        // Bars
+        const bars=svg.selectAll('.bar').data(data).join('rect').attr('class','bar')
+            .attr('x',d=>x(d.month)).attr('width',x.bandwidth()).attr('rx',4)
+            .attr('y',ih).attr('height',0).attr('fill','url(#barG)').attr('opacity',.7).style('cursor','pointer');
+        bars.transition().duration(600).delay((_,i)=>i*40).attr('y',d=>y(d.commits)).attr('height',d=>ih-y(d.commits));
+        // Line
+        const line=d3.line().x(d=>x(d.month)+x.bandwidth()/2).y(d=>y(d.contributors*25)).curve(d3.curveMonotoneX);
+        const path=svg.append('path').datum(data).attr('fill','none').attr('stroke',C.cyan).attr('stroke-width',2).attr('d',line);
+        const totalLen=path.node().getTotalLength();
+        path.attr('stroke-dasharray',totalLen).attr('stroke-dashoffset',totalLen).transition().duration(1200).delay(300).attr('stroke-dashoffset',0);
+        // Dots
+        svg.selectAll('.dot').data(data).join('circle').attr('cx',d=>x(d.month)+x.bandwidth()/2)
+            .attr('cy',d=>y(d.contributors*25)).attr('r',3).attr('fill',C.cyan).style('opacity',0).transition().delay(1500).duration(200).style('opacity',1);
+        // Axis
+        svg.append('g').attr('transform','translate(0,'+ih+')').call(d3.axisBottom(x).tickSize(0)).select('.domain').remove();
+        svg.selectAll('.tick text').attr('fill','#555570').attr('font-size','10px');
+        // Hover
+        bars.on('mouseover',function(e,d){d3.select(this).transition().duration(80).attr('opacity',1);showTip(e,'<div class="tt-label">'+d.month+'</div><div class="tt-value">'+d.commits+' commits • '+d.contributors+' devs</div>')})
+            .on('mouseout',function(){d3.select(this).transition().duration(80).attr('opacity',.7);hideTip()})
+            .on('mousemove',e=>tooltip.style('left',(e.pageX+14)+'px').style('top',(e.pageY-12)+'px'));
+    }
+
+    /* ===================================================
+       GOURCE-LIKE CANVAS ANIMATION
+       =================================================== */
+    let gourceAnim=null;
+    const gourceFiles=[
+        {path:'app/main.py',color:C.blue,born:0},{path:'app/api/routes.py',color:C.blue,born:12},
+        {path:'app/models/user.py',color:C.blue,born:24},{path:'app/models/post.py',color:C.blue,born:36},
+        {path:'app/services/auth.py',color:C.purple,born:48},{path:'app/services/user_svc.py',color:C.purple,born:60},
+        {path:'app/db/session.py',color:C.cyan,born:72},{path:'app/db/queries.py',color:C.cyan,born:84},
+        {path:'app/core/config.py',color:C.green,born:96},{path:'app/core/security.py',color:C.green,born:108},
+        {path:'frontend/App.tsx',color:C.yellow,born:120},{path:'frontend/Header.tsx',color:C.yellow,born:132},
+        {path:'frontend/Dashboard.tsx',color:C.yellow,born:144},{path:'frontend/Home.tsx',color:C.orange,born:156},
+        {path:'frontend/useAuth.ts',color:C.orange,born:168},{path:'tests/test_auth.py',color:C.pink,born:180},
+        {path:'tests/test_users.py',color:C.pink,born:192},{path:'Dockerfile',color:C.red,born:204},
+        {path:'docker-compose.yml',color:C.red,born:216},{path:'.github/ci.yml',color:C.green,born:228},
+        {path:'app/api/middleware.py',color:C.blue,born:240},{path:'app/api/deps.py',color:C.blue,born:252},
+        {path:'frontend/Login.tsx',color:C.yellow,born:264},{path:'tests/conftest.py',color:C.pink,born:276},
+        {path:'app/models/comment.py',color:C.blue,born:288},{path:'frontend/Profile.tsx',color:C.yellow,born:300},
+    ];
+
+    function initGource(){
+        if(gourceAnim)cancelAnimationFrame(gourceAnim);
+        const canvas=document.getElementById('gourceCanvas');if(!canvas)return;
+        const rect=canvas.parentElement.getBoundingClientRect();
+        canvas.width=rect.width;canvas.height=500;
+        const ctx=canvas.getContext('2d');
+        const cx=canvas.width/2,cy=canvas.height/2;
+        let frame=0;
+        const fileNodes=[],particles=[],beams=[];
+        const authors=[
+            {name:'ST',color:C.purple},{name:'MA',color:C.green},{name:'DV',color:C.cyan},
+            {name:'KR',color:C.yellow},{name:'LW',color:C.pink},{name:'JM',color:C.orange}
+        ];
+        const authorDots={};
+
+        function addFile(f){
+            const angle=Math.random()*Math.PI*2,dist=70+Math.random()*Math.min(cx,cy)*.55;
+            const node={x:cx+Math.cos(angle)*dist,y:cy+Math.sin(angle)*dist,
+                tx:cx+Math.cos(angle)*dist,ty:cy+Math.sin(angle)*dist,
+                r:2.5,tr:4+Math.random()*4,color:f.color,name:f.path.split('/').pop(),alpha:0,ta:.85};
+            fileNodes.push(node);
+            for(let i=0;i<10;i++)particles.push({x:node.x,y:node.y,vx:(Math.random()-.5)*5,vy:(Math.random()-.5)*5,life:40+Math.random()*30,ml:70,color:f.color,r:1.5+Math.random()});
+        }
+
+        function commit(){
+            if(!fileNodes.length)return;
+            const target=fileNodes[Math.floor(Math.random()*fileNodes.length)];
+            const author=authors[Math.floor(Math.random()*authors.length)];
+            const ax=target.x+(Math.random()-.5)*80,ay=target.y+(Math.random()-.5)*80;
+            authorDots[author.name]={x:ax,y:ay,color:author.color,alpha:1,name:author.name};
+            beams.push({x1:ax,y1:ay,x2:target.x,y2:target.y,color:author.color,life:45});
+            target.r=target.tr+7;target.alpha=1.3;
+            for(let i=0;i<15;i++)particles.push({x:target.x,y:target.y,vx:(Math.random()-.5)*7,vy:(Math.random()-.5)*7,life:40+Math.random()*25,ml:65,color:author.color,r:1+Math.random()*1.5});
+        }
+
+        function draw(){
+            ctx.fillStyle='rgba(7,7,13,0.1)';ctx.fillRect(0,0,canvas.width,canvas.height);
+            frame++;
+            // Spawn files
+            gourceFiles.forEach(f=>{if(frame===f.born)addFile(f)});
+            // Auto-commits
+            if(frame>50&&frame%25===0)commit();
+            if(frame>300&&frame%15===0)commit();
+
+            // Beams
+            for(let i=beams.length-1;i>=0;i--){
+                const b=beams[i];b.life--;if(b.life<=0){beams.splice(i,1);continue}
+                ctx.beginPath();ctx.moveTo(b.x1,b.y1);ctx.lineTo(b.x2,b.y2);
+                ctx.strokeStyle=b.color;ctx.globalAlpha=b.life/45*.35;ctx.lineWidth=1.5;ctx.stroke();ctx.globalAlpha=1;
+            }
+
+            // Center node
+            const pulse=.3+Math.sin(frame*.04)*.12;
+            ctx.beginPath();ctx.arc(cx,cy,8,0,Math.PI*2);ctx.fillStyle=C.purple;ctx.globalAlpha=pulse;ctx.fill();
+            ctx.beginPath();ctx.arc(cx,cy,14,0,Math.PI*2);ctx.fillStyle=C.purple;ctx.globalAlpha=pulse*.3;ctx.fill();ctx.globalAlpha=1;
+
+            // File connections (nearby)
+            if(fileNodes.length>1){
+                for(let i=0;i<fileNodes.length;i++){
+                    for(let j=i+1;j<fileNodes.length;j++){
+                        const dx=fileNodes[i].x-fileNodes[j].x,dy=fileNodes[i].y-fileNodes[j].y,d=Math.sqrt(dx*dx+dy*dy);
+                        if(d<90){ctx.beginPath();ctx.moveTo(fileNodes[i].x,fileNodes[i].y);ctx.lineTo(fileNodes[j].x,fileNodes[j].y);
+                        ctx.strokeStyle=C.purple;ctx.globalAlpha=.03*(1-d/90);ctx.lineWidth=.5;ctx.stroke();ctx.globalAlpha=1}
+                    }
+                }
+            }
+
+            // File nodes
+            fileNodes.forEach(n=>{
+                n.r+=(n.tr-n.r)*.06;n.alpha+=(n.ta-n.alpha)*.04;
+                n.x=n.tx+Math.sin(frame*.008+n.tx*.01)*1.5;n.y=n.ty+Math.cos(frame*.01+n.ty*.01)*1.5;
+                // Glow
+                ctx.beginPath();ctx.arc(n.x,n.y,n.r+5,0,Math.PI*2);
+                ctx.fillStyle=n.color;ctx.globalAlpha=n.alpha*.08;ctx.fill();
+                // Node
+                ctx.beginPath();ctx.arc(n.x,n.y,n.r,0,Math.PI*2);
+                ctx.fillStyle=n.color;ctx.globalAlpha=Math.min(n.alpha,.65);ctx.fill();ctx.globalAlpha=1;
+                // Label
+                if(n.r>3.5&&n.alpha>.3){
+                    ctx.font='500 9px JetBrains Mono';ctx.fillStyle='rgba(232,232,240,'+Math.min(n.alpha*.6,.45)+')';
+                    ctx.fillText(n.name,n.x+n.r+5,n.y+3);
+                }
+            });
+
+            // Author dots
+            Object.values(authorDots).forEach(a=>{
+                a.alpha*=.993;
+                if(a.alpha<.01)return;
+                ctx.beginPath();ctx.arc(a.x,a.y,9,0,Math.PI*2);
+                ctx.fillStyle=a.color;ctx.globalAlpha=a.alpha*.35;ctx.fill();
+                ctx.font='bold 8px Inter';ctx.fillStyle=a.color;ctx.globalAlpha=a.alpha*.7;
+                ctx.textAlign='center';ctx.fillText(a.name,a.x,a.y+3);ctx.textAlign='start';ctx.globalAlpha=1;
+            });
+
+            // Particles
+            for(let i=particles.length-1;i>=0;i--){
+                const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vx*=.95;p.vy*=.95;p.life--;
+                if(p.life<=0){particles.splice(i,1);continue}
+                const t=p.life/p.ml;
+                ctx.beginPath();ctx.arc(p.x,p.y,p.r*t,0,Math.PI*2);
+                ctx.fillStyle=p.color;ctx.globalAlpha=t*.45;ctx.fill();ctx.globalAlpha=1;
+            }
+
+            gourceAnim=requestAnimationFrame(draw);
+        }
+        draw();
+    }
+    function restartGource(){if(gourceAnim)cancelAnimationFrame(gourceAnim);initGource()}
+    </script>
+</body>
+</html>

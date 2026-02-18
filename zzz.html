@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Aesthetic MAANG-Level Color Schemes Preview</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0a0a0a;
+      color: #e5e5e5;
+      margin: 0;
+      padding: 40px 20px;
+      line-height: 1.5;
+    }
+    h1 { text-align: center; margin-bottom: 50px; color: white; font-size: 2.5rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 30px;
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    .palette {
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+      background: #111;
+    }
+    .title {
+      padding: 16px 20px;
+      background: #1e293b;
+      font-weight: 600;
+      font-size: 1.3rem;
+      text-align: center;
+    }
+    .swatches {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .swatch {
+      flex: 1 1 120px;
+      min-height: 140px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 12px;
+      color: white;
+      font-family: monospace;
+      font-size: 0.9rem;
+      transition: transform 0.2s;
+    }
+    .swatch:hover { transform: scale(1.05); z-index: 2; }
+    .swatch.light { color: #111; }
+    .hex { font-weight: bold; font-size: 1.1rem; }
+    .role { font-size: 0.8rem; opacity: 0.8; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+  <h1>Aesthetic Premium Color Schemes (2025–2026 Vibes)</h1>
+
+  <div class="grid">
+
+    <!-- 1. Sleek Dark Tech (Linear / Stripe dark mode feel) -->
+    <div class="palette">
+      <div class="title">1. Sleek Dark Tech</div>
+      <div class="swatches">
+        <div class="swatch" style="background:#0f1117;"><div class="hex">#0f1117</div><div class="role">bg</div></div>
+        <div class="swatch" style="background:#1e293b;"><div class="hex">#1e293b</div><div class="role">surface</div></div>
+        <div class="swatch" style="background:#3b82f6;"><div class="hex">#3b82f6</div><div class="role">primary</div></div>
+        <div class="swatch" style="background:#10b981;"><div class="hex">#10b981</div><div class="role">success</div></div>
+        <div class="swatch light" style="background:#f1f5f9;"><div class="hex">#f1f5f9</div><div class="role">text light</div></div>
+      </div>
+    </div>
+
+    <!-- 2. Mocha Mousse Premium (Pantone warm neutral luxury) -->
+    <div class="palette">
+      <div class="title">2. Mocha Mousse Premium</div>
+      <div class="swatches">
+        <div class="swatch light" style="background:#f5f5f4;"><div class="hex">#f5f5f4</div><div class="role">bg</div></div>
+        <div class="swatch" style="background:#6b4e3d;"><div class="hex">#6b4e3d</div><div class="role">mocha base</div></div>
+        <div class="swatch" style="background:#a0785d;"><div class="hex">#a0785d</div><div class="role">warm accent</div></div>
+        <div class="swatch" style="background:#334155;"><div class="hex">#334155</div><div class="role">text</div></div>
+        <div class="swatch light" style="background:#e2d7c6;"><div class="hex">#e2d7c6</div><div class="role">highlight</div></div>
+      </div>
+    </div>
+
+    <!-- 3. Cloud Dancer Minimal (Pantone 2026 soft white luxe) -->
+    <div class="palette">
+      <div class="title">3. Cloud Dancer Minimal</div>
+      <div class="swatches">
+        <div class="swatch light" style="background:#f8f8f6;"><div class="hex">#f8f8f6</div><div class="role">cloud bg</div></div>
+        <div class="swatch light" style="background:#e0d9d0;"><div class="hex">#e0d9d0</div><div class="role">neutral surface</div></div>
+        <div class="swatch" style="background:#6b4e31;"><div class="hex">#6b4e31</div><div class="role">mocha accent</div></div>
+        <div class="swatch" style="background:#2d2d2d;"><div class="hex">#2d2d2d</div><div class="role">deep text</div></div>
+        <div class="swatch" style="background:#a0785a;"><div class="hex">#a0785a</div><div class="role">warm pop</div></div>
+      </div>
+    </div>
+
+    <!-- 4. Neon Edge Dark Futuristic -->
+    <div class="palette">
+      <div class="title">4. Neon Edge Dark</div>
+      <div class="swatches">
+        <div class="swatch" style="background:#0a0a0f;"><div class="hex">#0a0a0f</div><div class="role">bg</div></div>
+        <div class="swatch" style="background:#00f5d4;"><div class="hex">#00f5d4</div><div class="role">neon cyan</div></div>
+        <div class="swatch" style="background:#ff3366;"><div class="hex">#ff3366</div><div class="role">hot pink</div></div>
+        <div class="swatch light" style="background:#e0ffff;"><div class="hex">#e0ffff</div><div class="role">text</div></div>
+        <div class="swatch" style="background:#1a1f2e;"><div class="hex">#1a1f2e</div><div class="role">surface</div></div>
+      </div>
+    </div>
+
+    <!-- 5. Trust Blue Charcoal (Meta / enterprise premium) -->
+    <div class="palette">
+      <div class="title">5. Trust Blue Charcoal</div>
+      <div class="swatches">
+        <div class="swatch" style="background:#111827;"><div class="hex">#111827</div><div class="role">dark bg</div></div>
+        <div class="swatch" style="background:#1877f2;"><div class="hex">#1877f2</div><div class="role">blue primary</div></div>
+        <div class="swatch" style="background:#3b82f6;"><div class="hex">#3b82f6</div><div class="role">light blue</div></div>
+        <div class="swatch light" style="background:#f3f4f6;"><div class="hex">#f3f4f6</div><div class="role">light surface</div></div>
+        <div class="swatch" style="background:#6b7280;"><div class="hex">#6b7280</div><div class="role">gray</div></div>
+      </div>
+    </div>
+
+    <!-- 6. Jade Serenity Modern (calm green tech) -->
+    <div class="palette">
+      <div class="title">6. Jade Serenity</div>
+      <div class="swatches">
+        <div class="swatch light" style="background:#e0f2e9;"><div class="hex">#e0f2e9</div><div class="role">light bg</div></div>
+        <div class="swatch" style="background:#00a676;"><div class="hex">#00a676</div><div class="role">jade accent</div></div>
+        <div class="swatch" style="background:#0a1f1a;"><div class="hex">#0a1f1a</div><div class="role">dark mode</div></div>
+        <div class="swatch" style="background:#4caf50;"><div class="hex">#4caf50</div><div class="role">green</div></div>
+        <div class="swatch" style="background:#ffffff;"><div class="hex">#ffffff</div><div class="role">text</div></div>
+      </div>
+    </div>
+
+    <!-- Add more if you want – just duplicate the pattern -->
+
+  </div>
+
+</body>
+</html>

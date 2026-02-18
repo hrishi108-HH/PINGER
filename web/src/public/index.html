@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PINGER — Codebase Intelligence Agent</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+
+<body>
+    <!-- ═══════ ANIMATED SPLASH ═══════ -->
+    <div class="splash-screen" id="splashScreen">
+        <canvas id="splashCanvas"></canvas>
+        <div class="splash-content">
+            <div class="splash-logo" id="splashLogo"><i data-lucide="brain" class="icon-xl"></i></div>
+            <h1 class="splash-title" id="splashTitle"><span class="gradient-text">PINGER</span></h1>
+            <p class="splash-sub" id="splashSub">Codebase Intelligence Agent</p>
+            <div class="splash-bar">
+                <div class="splash-bar-fill" id="splashBarFill"></div>
+            </div>
+            <div class="splash-version" id="splashVersion">v0.5.0 — Phase 5G</div>
+        </div>
+    </div>
+
+    <!-- ═══════ SKIP TO CONTENT (A11Y) ═══════ -->
+    <a href="#dashboard" class="skip-link" id="skipLink">Skip to Dashboard</a>
+
+    <div class="bg-grid" aria-hidden="true"></div>
+    <div class="orb orb-1" aria-hidden="true"></div>
+    <div class="orb orb-2" aria-hidden="true"></div>
+    <div class="orb orb-3" aria-hidden="true"></div>
+
+    <!-- ═══════ HERO ═══════ -->
+    <section class="hero" id="hero" aria-label="Repository Scanner">
+        <div class="hero-badge"><span class="dot"></span> Codebase Intelligence Agent</div>
+        <h1 class="hero-title"><span class="gradient-text">PINGER</span></h1>
+        <p class="hero-subtitle">Drop any <strong>GitHub</strong>, <strong>Bitbucket</strong>, or
+            <strong>GitLab</strong> repo and get a <strong>complete intelligence report</strong> — architecture,
+            versions, security, stunning visualizations, and AI insights. Instantly.
+        </p>
+        <div class="scan-container">
+            <div class="scan-input-wrapper">
+                <span class="scan-icon"><i data-lucide="link" class="icon-sm"></i></span>
+                <input type="text" class="scan-input" id="repoInput"
+                    placeholder="https://github.com/user/repo  or  https://bitbucket.org/workspace/repo" />
+                <button class="scan-btn" id="scanBtn"><i data-lucide="zap" class="icon-sm"></i> Scan Repo</button>
+            </div>
+            <p class="scan-hint">
+                Try: <code data-url="https://github.com/pallets/flask">pallets/flask</code> •
+                <code data-url="https://github.com/psf/requests">psf/requests</code> •
+                <code data-url="https://bitbucket.org/atlassian/python-bitbucket">bb: atlassian/python-bitbucket</code>
+            </p>
+        </div>
+    </section>
+
+    <!-- ═══════ SCAN OVERLAY ═══════ -->
+    <div class="scan-overlay" id="scanOverlay">
+        <div class="scanner">
+            <canvas id="scanCanvas" width="400" height="400"></canvas>
+            <div class="scanner-ring"></div>
+            <div class="scanner-text" id="scannerText">Initializing PINGER agent...</div>
+            <div class="scanner-progress">
+                <div class="scanner-progress-bar" id="scanProgressBar"></div>
+            </div>
+            <div class="scanner-log" id="scannerLog"></div>
+        </div>
+    </div>
+
+    <!-- ═══════ CELEBRATION CANVAS ═══════ -->
+    <canvas id="celebrationCanvas"></canvas>
+
+    <!-- ═══════ DASHBOARD ═══════ -->
+    <section class="dashboard" id="dashboard" aria-label="Scan Dashboard">
+        <!-- Skeleton Loading Screen (shown before data loads) -->
+        <div class="skeleton-screen" id="skeletonScreen">
+            <div class="skel-ticker skel-shimmer"></div>
+            <div class="skel-topbar">
+                <div class="skel-pill skel-shimmer" style="width:120px"></div>
+                <div class="skel-pill skel-shimmer" style="width:200px"></div>
+                <div class="skel-pill skel-shimmer" style="width:100px"></div>
+            </div>
+            <div class="skel-cards">
+                <div class="skel-card skel-shimmer"></div>
+                <div class="skel-card skel-shimmer" style="animation-delay:.15s"></div>
+                <div class="skel-card skel-shimmer" style="animation-delay:.3s"></div>
+                <div class="skel-card skel-shimmer" style="animation-delay:.45s"></div>
+            </div>
+            <div class="skel-tabs skel-shimmer"></div>
+            <div class="skel-content">
+                <div class="skel-block skel-shimmer" style="height:200px"></div>
+                <div class="skel-block skel-shimmer" style="height:200px;animation-delay:.2s"></div>
+            </div>
+        </div>
+
+        <!-- Stats Ticker -->
+        <div class="stats-ticker" id="statsTicker">
+            <div class="ticker-track" id="tickerTrack"></div>
+        </div>
+
+        <!-- Top Bar -->
+        <div class="top-bar">
+            <div class="top-bar-left">
+                <div class="top-bar-logo"><span class="gradient-text">PINGER</span></div>
+                <div class="top-bar-repo" id="dashRepo">—</div>
+                <div class="top-bar-meta" id="dashMeta"></div>
+            </div>
+            <div class="top-bar-right">
+                <button class="tb-btn" id="searchToggle" title="Search (/)"><i data-lucide="search"
+                        class="icon-sm"></i></button>
+                <button class="tb-btn" id="themeToggle" title="Toggle Theme (T)"><i data-lucide="sun"
+                        class="icon-sm"></i></button>
+                <button class="tb-btn" id="monitorBtn" title="Monitor Mode (W)"><i data-lucide="radio"
+                        class="icon-sm"></i></button>
+                <button class="tb-btn" id="soundToggle" title="Toggle Sound (S)"><i data-lucide="volume-2"
+                        class="icon-sm"></i></button>
+                <button class="tb-btn" id="badgeBtn" title="Generate Badges (B)"><i data-lucide="tag"
+                        class="icon-sm"></i></button>
+                <button class="tb-btn" id="settingsBtn" title="Settings (,)"><i data-lucide="settings"
+                        class="icon-sm"></i></button>
+                <button class="tb-btn" id="qrShareBtn" title="QR Code Share (Q)"><i data-lucide="qr-code"
+                        class="icon-sm"></i></button>
+                <button class="tb-btn" id="tourBtn" title="Guided Tour (G)"><i data-lucide="graduation-cap"
+                        class="icon-sm"></i></button>
+                <button class="tb-btn" id="historyBtn"><i data-lucide="clock" class="icon-sm"></i> History <span
+                        class="history-badge" id="historyBadge"></span></button>
+                <button class="tb-btn" id="newScanBtn"><i data-lucide="arrow-left" class="icon-sm"></i> New
+                    Scan</button>
+                <button class="tb-btn" id="printBtn" title="Print/PDF (P)"><i data-lucide="printer" class="icon-sm"></i>
+                    Print</button>
+                <button class="tb-btn" id="exportHtmlBtn"><i data-lucide="file-text" class="icon-sm"></i> Export
+                    HTML</button>
+                <button class="tb-btn" id="exportBtn"><i data-lucide="download" class="icon-sm"></i> Export
+                    JSON</button>
+            </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="search-bar" id="searchBar" style="display:none">
+            <div class="search-input-wrap">
+                <span class="search-icon"><i data-lucide="search" class="icon-sm"></i></span>
+                <input type="text" class="search-input" id="searchInput"
+                    placeholder="Search files, dependencies, findings..." autocomplete="off" />
+                <kbd class="search-esc" onclick="closeSearch()">Esc</kbd>
+            </div>
+            <div class="search-results" id="searchResults"></div>
+        </div>
+
+        <!-- Score Cards -->
+        <div class="score-cards" id="scoreCards"></div>
+
+        <!-- Phase 5G: Insights Summary Card -->
+        <div class="insights-summary" id="insightsSummary" style="display:none">
+            <div class="insights-icon"><i data-lucide="brain" class="icon-md"></i></div>
+            <div class="insights-text" id="insightsText"></div>
+            <div class="insights-cursor"></div>
+        </div>
+
+        <!-- Phase 5G: Performance Pulse -->
+        <div class="perf-pulse" id="perfPulse" style="display:none">
+            <canvas id="pulseCanvas" width="120" height="40"></canvas>
+            <div class="perf-stats">
+                <span class="perf-stat" id="perfScanTime">—</span>
+                <span class="perf-stat" id="perfFileRate">—</span>
+                <span class="perf-stat" id="perfAiTime">—</span>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tab-bar" id="tabBar">
+            <button class="tab active" data-tab="overview"><i data-lucide="clipboard-list" class="icon-sm"></i>
+                Overview</button>
+            <button class="tab" data-tab="viz"><i data-lucide="bar-chart-3" class="icon-sm"></i> Visualizations</button>
+            <button class="tab" data-tab="git"><i data-lucide="git-branch" class="icon-sm"></i> Git History</button>
+            <button class="tab" data-tab="security"><i data-lucide="shield" class="icon-sm"></i> Security &
+                Quality</button>
+            <button class="tab" data-tab="ai"><i data-lucide="brain" class="icon-sm"></i> AI Insights</button>
+        </div>
+
+        <!-- TAB: OVERVIEW -->
+        <div class="tab-content active" id="tab-overview">
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-h"><span class="card-t"><i data-lucide="wrench" class="icon-sm"></i> Tech
+                            Stack</span><span class="badge purple" id="fwCount">—</span></div>
+                    <div class="card-b">
+                        <div class="tech-grid" id="techGrid"></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-h"><span class="card-t"><i data-lucide="scan-search" class="icon-sm"></i> Version
+                            Matrix</span><span class="badge purple" id="versionBadge">cross-ref</span></div>
+                    <div class="card-b" id="versionMatrix"></div>
+                </div>
+            </div>
+            <!-- Stack Intelligence (powered by @specfy/stack-analyser) -->
+            <div class="grid-1">
+                <div class="card si-card-wrap">
+                    <div class="card-h">
+                        <span class="card-t"><i data-lucide="layers" class="icon-sm"></i> Stack Intelligence</span>
+                        <span class="badge orange" id="siBadge">scanning…</span>
+                    </div>
+                    <div class="card-b" id="stackIntelligence">
+                        <div class="si-loading"><span class="si-spinner"></span> Analyzing tech stack (700+ rules)…
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid-1">
+                <div class="card">
+                    <div class="card-h"><span class="card-t"><i data-lucide="building" class="icon-sm"></i>
+                            Architecture</span><span class="badge cyan" id="archBadge">—</span></div>
+                    <div class="card-b" id="archSection"></div>
+                </div>
+            </div>
+            <div class="grid-1">
+                <div class="card">
+                    <div class="card-h"><span class="card-t"><i data-lucide="package" class="icon-sm"></i>
+                            Dependencies</span><span class="badge purple" id="depBadge">—</span></div>
+                    <div class="card-b">
+                        <div class="dep-list" id="depList"></div>
+                    </div>
+                </div>
+            </div>
+            <!-- Phase 5F: Sortable Data Table -->
+            <div class="grid-1">
+                <div class="card">
+                    <div class="card-h">
+                        <span class="card-t"><i data-lucide="table" class="icon-sm"></i> File Data Table</span>
+                        <span class="badge cyan" id="tableCount">—</span>
+                    </div>
+                    <div class="card-b" style="padding:0">
+                        <div class="dt-controls">
+                            <input type="text" class="dt-filter" id="dtFilter" placeholder="Filter files..."
+                                autocomplete="off" />
+                            <select class="dt-lang-filter" id="dtLangFilter">
+                                <option value="">All Languages</option>
+                            </select>
+                            <span class="dt-showing" id="dtShowing"></span>
+                        </div>
+                        <div class="dt-wrap" id="dataTable"></div>
+                        <div class="dt-footer" id="dtFooter"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid-1">
+                <div class="card">
+                    <div class="card-h"><span class="card-t"><i data-lucide="folder-tree" class="icon-sm"></i> File
+                            Explorer</span><span class="badge cyan">Interactive</span></div>
+                    <div class="card-b" style="padding:0">
+                        <div id="fileTree"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: VISUALIZATIONS -->
+        <div class="tab-content" id="tab-viz">
+            <div class="grid-2">
+                <div class="card chart-fullscreenable">
+                    <div class="card-h"><span class="card-t"><i data-lucide="dna" class="icon-sm"></i> Code
+                            DNA</span><span class="badge purple">Radar</span><button class="fs-btn"
+                            onclick="enterFullscreen(this)" title="Fullscreen"><i data-lucide="maximize"
+                                class="icon-sm"></i></button></div>
+                    <div class="card-b">
+                        <div class="chart-container" id="codeDNA" style="min-height:420px"></div>
+                    </div>
+                </div>
+                <div class="card chart-fullscreenable">
+                    <div class="card-h"><span class="card-t"><i data-lucide="pie-chart" class="icon-sm"></i> Language
+                            Breakdown</span><span class="badge purple">D3.js</span><button class="fs-btn"
+                            onclick="enterFullscreen(this)" title="Fullscreen"><i data-lucide="maximize"
+                                class="icon-sm"></i></button></div>
+                    <div class="card-b">
+                        <div class="chart-container" id="langDonut"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="card chart-fullscreenable">
+                    <div class="card-h"><span class="card-t"><i data-lucide="layout-grid" class="icon-sm"></i> Codebase
+                            Treemap</span><span class="badge purple">D3.js</span><button class="fs-btn"
+                            onclick="enterFullscreen(this)" title="Fullscreen"><i data-lucide="maximize"
+                                class="icon-sm"></i></button></div>
+                    <div class="card-b">
+                        <div class="chart-container" id="treemapChart"></div>
+                    </div>
+                </div>
+                <div class="card chart-fullscreenable">
+                    <div class="card-h"><span class="card-t"><i data-lucide="bar-chart-horizontal" class="icon-sm"></i>
+                            Health Waterfall</span><span class="badge green">Breakdown</span><button class="fs-btn"
+                            onclick="enterFullscreen(this)" title="Fullscreen"><i data-lucide="maximize"
+                                class="icon-sm"></i></button></div>
+                    <div class="card-b">
+                        <div class="chart-container" id="healthWaterfall" style="min-height:450px"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid-1">
+                <div class="card chart-fullscreenable">
+                    <div class="card-h"><span class="card-t"><i data-lucide="flame" class="icon-sm"></i> Complexity
+                            Heatmap</span><span class="badge red">Hotspots</span><button class="fs-btn"
+                            onclick="enterFullscreen(this)" title="Fullscreen"><i data-lucide="maximize"
+                                class="icon-sm"></i></button></div>
+                    <div class="card-b">
+                        <div class="chart-container" id="complexityHeatmap" style="min-height:400px"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid-1">
+                <div class="card chart-fullscreenable">
+                    <div class="card-h"><span class="card-t"><i data-lucide="sun" class="icon-sm"></i> Directory
+                            Sunburst</span><span class="badge purple">D3.js</span><button class="fs-btn"
+                            onclick="enterFullscreen(this)" title="Fullscreen"><i data-lucide="maximize"
+                                class="icon-sm"></i></button></div>
+                    <div class="card-b">
+                        <div class="chart-container" id="sunburstChart" style="min-height:450px"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid-1">
+                <div class="card chart-fullscreenable">
+                    <div class="card-h"><span class="card-t"><i data-lucide="orbit" class="icon-sm"></i> Dependency
+                            Galaxy</span><span class="badge cyan">D3.js Force</span><button class="fs-btn"
+                            onclick="enterFullscreen(this)" title="Fullscreen"><i data-lucide="maximize"
+                                class="icon-sm"></i></button></div>
+                    <div class="card-b">
+                        <div class="chart-container" id="depGalaxy" style="min-height:500px"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid-1">
+                <div class="card chart-fullscreenable">
+                    <div class="card-h"><span class="card-t"><i data-lucide="flame" class="icon-sm"></i> Contribution
+                            Flame</span><span class="badge red">Activity</span><button class="fs-btn"
+                            onclick="enterFullscreen(this)" title="Fullscreen"><i data-lucide="maximize"
+                                class="icon-sm"></i></button></div>
+                    <div class="card-b">
+                        <div class="chart-container" id="contribFlame" style="min-height:350px"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: GIT HISTORY -->
+        <div class="tab-content" id="tab-git">
+            <!-- ── Gource + Commit Intelligence Split Panel ── -->
+            <div class="gource-split">
+                <!-- LEFT: Compact Gource Video -->
+                <div class="gource-video-panel">
+                    <div class="card" style="height:100%">
+                        <div class="card-h">
+                            <span class="card-t"><i data-lucide="play-circle" class="icon-sm"></i> Gource — Repository
+                                Evolution</span>
+                            <span class="badge cyan">LIVE</span>
+                        </div>
+                        <div class="card-b" style="flex:1;display:flex;flex-direction:column">
+                            <div id="gourceContainer" class="gource-container" style="flex:1">
+                                <video id="gourceVideo" autoplay muted playsinline></video>
+                                <div class="gource-overlay" id="gourceOverlay">
+                                    <div class="gource-loader">
+                                        <div class="gource-spinner"></div>
+                                        <div class="gource-status" id="gourceStatus">Preparing Gource...</div>
+                                    </div>
+                                </div>
+                                <!-- Controls bar -->
+                                <div class="gource-controls" id="gourceControls">
+                                    <button class="gc-btn" id="gcStream" title="Restart Gource"><i
+                                            data-lucide="rotate-ccw" class="icon-sm"></i></button>
+                                    <button class="gc-btn" id="gcPlayPause" title="Play/Pause" disabled><i
+                                            data-lucide="pause" class="icon-sm"></i></button>
+                                    <span class="gc-status-text" id="gcStatusText">Initializing...</span>
+                                    <div style="flex:1"></div>
+                                    <button class="gc-btn" id="gcFullscreen" title="Fullscreen"><i
+                                            data-lucide="maximize-2" class="icon-sm"></i></button>
+                                </div>
+                                <!-- Timeline slider + search -->
+                                <div class="gource-timeline" id="gourceTimeline">
+                                    <input type="range" id="gcSlider" class="gc-slider" min="0" max="100" value="0"
+                                        step="0.1" disabled>
+                                    <div class="gc-time-row">
+                                        <span class="gc-time" id="gcTimeNow">0:00</span>
+                                        <input type="text" id="gcJumpSearch" class="gc-jump-search"
+                                            placeholder="Jump to date, author, or commit..." disabled>
+                                        <span class="gc-time" id="gcTimeTotal">0:00</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT: Commit Intelligence Panel -->
+                <div class="commit-intel-panel">
+                    <div class="card" style="height:100%;display:flex;flex-direction:column">
+                        <div class="card-h">
+                            <span class="card-t"><i data-lucide="git-commit" class="icon-sm"></i> Commit
+                                Intelligence</span>
+                            <span class="badge" id="commitCountBadge" style="background:#ee6018;color:#000">—</span>
+                        </div>
+                        <div class="commit-intel-filter">
+                            <i data-lucide="search" class="icon-sm" style="color:#555"></i>
+                            <input type="text" id="commitSearchInput" class="commit-search"
+                                placeholder="Filter by author, message, or file...">
+                        </div>
+                        <div class="card-b commit-intel-scroll" id="commitIntelList">
+                            <div class="commit-intel-empty">
+                                <i data-lucide="git-branch" style="width:32px;height:32px;color:#555"></i>
+                                <p>Commit history will appear here</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid-1">
+                <div class="card chart-fullscreenable">
+                    <div class="card-h"><span class="card-t"><i data-lucide="trending-up" class="icon-sm"></i> Commit
+                            Activity</span><span class="badge purple">D3.js</span><button class="fs-btn"
+                            onclick="enterFullscreen(this)" title="Fullscreen"><i data-lucide="maximize"
+                                class="icon-sm"></i></button></div>
+                    <div class="card-b">
+                        <div class="chart-container" id="commitTimeline" style="min-height:250px"></div>
+                        <div class="timeline-legend">
+                            <span><span class="legend-dot" style="background:var(--accent-purple)"></span>
+                                Commits</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid-1">
+                <div class="card">
+                    <div class="card-h"><span class="card-t"><i data-lucide="users" class="icon-sm"></i> Top
+                            Contributors</span><span class="badge green" id="contribBadge">—</span></div>
+                    <div class="card-b">
+                        <div class="contrib-grid" id="contribGrid"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: SECURITY & QUALITY -->
+        <div class="tab-content" id="tab-security">
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-h"><span class="card-t"><i data-lucide="shield-check" class="icon-sm"></i> Security
+                            Posture</span><span class="badge" id="secGradeBadge">—</span></div>
+                    <div class="card-b" id="securitySection"></div>
+                </div>
+                <div class="card">
+                    <div class="card-h"><span class="card-t"><i data-lucide="gauge" class="icon-sm"></i> Code
+                            Quality</span><span class="badge purple" id="qualBadge">—</span></div>
+                    <div class="card-b">
+                        <div class="q-list" id="qualityList"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="grid-1" id="findingsSection" style="display:none">
+                <div class="card">
+                    <div class="card-h"><span class="card-t"><i data-lucide="alert-triangle" class="icon-sm"></i>
+                            Security Findings</span><span class="badge red" id="findingsBadge">—</span></div>
+                    <div class="card-b" id="findingsList"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: AI INSIGHTS -->
+        <div class="tab-content" id="tab-ai">
+            <div id="aiContent"></div>
+            <div id="aiDisabled" style="display:none">
+                <div class="card">
+                    <div class="card-b" style="text-align:center;padding:60px 20px">
+                        <div style="font-size:48px;margin-bottom:16px"><i data-lucide="brain"
+                                style="width:48px;height:48px;color:var(--accent-purple)"></i></div>
+                        <h3 style="margin-bottom:8px">AI Insights Not Available</h3>
+                        <p style="color:var(--text-secondary);font-size:13px">This scan was run with
+                            <code>--no-ai</code> or no Cerebras API key configured.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════ COMPARE VIEW ═══════ -->
+        <div id="compareView" style="display:none;margin-bottom:18px"></div>
+
+        <!-- ═══════ MONITOR MODE BANNER ═══════ -->
+        <div class="monitor-banner" id="monitorBanner" style="display:none">
+            <div class="monitor-pulse"></div>
+            <span class="monitor-text"><i data-lucide="radio" class="icon-sm"></i> Monitor Mode Active — Auto-scanning
+                every <span id="monitorInterval">60</span>s</span>
+            <span class="monitor-countdown" id="monitorCountdown"></span>
+            <button class="monitor-stop" onclick="stopMonitor()"><i data-lucide="square" class="icon-sm"></i>
+                Stop</button>
+        </div>
+
+        <div class="footer">
+            Built with <i data-lucide="brain" class="icon-sm"></i> by <a href="#">PINGER</a> — Codebase Intelligence
+            Agent • Powered by Cerebras • Visualized with D3.js
+        </div>
+    </section>
+
+    <!-- ═══════ BADGE GENERATOR MODAL ═══════ -->
+    <div class="badge-overlay" id="badgeOverlay">
+        <div class="badge-modal">
+            <div class="badge-modal-header">
+                <h3><i data-lucide="tag" class="icon-sm"></i> Badge Generator</h3>
+                <button class="badge-modal-close" onclick="closeBadgeModal()"><i data-lucide="x"
+                        class="icon-sm"></i></button>
+            </div>
+            <p class="badge-modal-desc">Embed beautiful shields in your README.md</p>
+            <div class="badge-preview" id="badgePreview"></div>
+            <div class="badge-options">
+                <label class="badge-opt"><input type="checkbox" id="badgeHealth" checked /> Health Score</label>
+                <label class="badge-opt"><input type="checkbox" id="badgeSecurity" checked /> Security Grade</label>
+                <label class="badge-opt"><input type="checkbox" id="badgeFiles" /> File Count</label>
+                <label class="badge-opt"><input type="checkbox" id="badgeLines" /> Lines of Code</label>
+                <label class="badge-opt"><input type="checkbox" id="badgeDeps" /> Dependencies</label>
+                <label class="badge-opt"><input type="checkbox" id="badgeLang" checked /> Language</label>
+            </div>
+            <div class="badge-code-wrap">
+                <div class="badge-code-label">Markdown</div>
+                <textarea class="badge-code" id="badgeMarkdown" readonly rows="3"></textarea>
+                <button class="badge-copy" onclick="copyBadgeCode('badgeMarkdown')"><i data-lucide="clipboard"
+                        class="icon-sm"></i> Copy</button>
+            </div>
+            <div class="badge-code-wrap">
+                <div class="badge-code-label">HTML</div>
+                <textarea class="badge-code" id="badgeHtml" readonly rows="3"></textarea>
+                <button class="badge-copy" onclick="copyBadgeCode('badgeHtml')"><i data-lucide="clipboard"
+                        class="icon-sm"></i> Copy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- D3 Tooltip -->
+    <div class="d3-tooltip" id="tooltip"></div>
+
+    <!-- ═══════ FULLSCREEN OVERLAY ═══════ -->
+    <div class="fs-overlay" id="fsOverlay">
+        <div class="fs-header">
+            <span class="fs-title" id="fsTitle"></span>
+            <button class="fs-close" id="fsClose" onclick="exitFullscreen()"><i data-lucide="x" class="icon-sm"></i>
+                Close</button>
+        </div>
+        <div class="fs-body" id="fsBody"></div>
+    </div>
+
+    <!-- ═══════ HISTORY DRAWER ═══════ -->
+    <div class="history-drawer" id="historyDrawer">
+        <div class="history-header">
+            <h3><i data-lucide="clock" class="icon-sm"></i> Scan History</h3>
+            <button class="history-close" id="historyClose"><i data-lucide="x" class="icon-sm"></i></button>
+        </div>
+        <div class="history-list" id="historyList"></div>
+    </div>
+
+    <!-- ═══════ COMMAND PALETTE ═══════ -->
+    <div class="cmd-palette-overlay" id="cmdPaletteOverlay">
+        <div class="cmd-palette">
+            <div class="cmd-search">
+                <span class="cmd-search-icon"><i data-lucide="search" class="icon-sm"></i></span>
+                <input type="text" class="cmd-input" id="cmdInput" placeholder="Type a command..." autocomplete="off" />
+                <kbd class="cmd-esc">Esc</kbd>
+            </div>
+            <div class="cmd-list" id="cmdList"></div>
+        </div>
+    </div>
+
+    <!-- ═══════ GUIDED TOUR OVERLAY ═══════ -->
+    <div class="tour-overlay" id="tourOverlay" style="display:none">
+        <div class="tour-spotlight" id="tourSpotlight"></div>
+        <div class="tour-popup" id="tourPopup">
+            <div class="tour-step-badge" id="tourStepBadge">1/7</div>
+            <h3 class="tour-title" id="tourTitle">Welcome to PINGER</h3>
+            <p class="tour-desc" id="tourDesc"></p>
+            <div class="tour-actions">
+                <button class="tour-btn tour-skip" id="tourSkip">Skip Tour</button>
+                <div class="tour-dots" id="tourDots"></div>
+                <button class="tour-btn tour-next" id="tourNext">Next →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════ SETTINGS PANEL ═══════ -->
+    <div class="settings-overlay" id="settingsOverlay">
+        <div class="settings-panel">
+            <div class="settings-header">
+                <h3><i data-lucide="settings" class="icon-sm"></i> Settings</h3>
+                <button class="settings-close" onclick="closeSettings()"><i data-lucide="x"
+                        class="icon-sm"></i></button>
+            </div>
+            <div class="settings-body">
+                <div class="setting-group">
+                    <div class="setting-label"><i data-lucide="palette" class="icon-sm"></i> Chart Animations</div>
+                    <div class="setting-control">
+                        <select id="settAnimSpeed">
+                            <option value="fast">Fast</option>
+                            <option value="normal" selected>Normal</option>
+                            <option value="slow">Slow</option>
+                            <option value="off">Off</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-group">
+                    <div class="setting-label"><i data-lucide="bar-chart-3" class="icon-sm"></i> Default Tab</div>
+                    <div class="setting-control">
+                        <select id="settDefaultTab">
+                            <option value="overview" selected>Overview</option>
+                            <option value="viz">Visualizations</option>
+                            <option value="git">Git History</option>
+                            <option value="security">Security</option>
+                            <option value="ai">AI Insights</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-group">
+                    <div class="setting-label"><i data-lucide="newspaper" class="icon-sm"></i> Ticker Speed</div>
+                    <div class="setting-control">
+                        <select id="settTickerSpeed">
+                            <option value="20">Slow</option>
+                            <option value="30" selected>Normal</option>
+                            <option value="50">Fast</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-group">
+                    <div class="setting-label"><i data-lucide="sparkles" class="icon-sm"></i> Particle Density</div>
+                    <div class="setting-control">
+                        <select id="settParticles">
+                            <option value="low">Low</option>
+                            <option value="normal" selected>Normal</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="setting-group">
+                    <div class="setting-label"><i data-lucide="folder-tree" class="icon-sm"></i> Auto-Expand File Tree
+                    </div>
+                    <div class="setting-control">
+                        <label class="toggle-switch" for="settAutoExpand"><input type="checkbox"
+                                id="settAutoExpand" /><span class="toggle-slider"></span></label>
+                    </div>
+                </div>
+                <div class="setting-group">
+                    <div class="setting-label"><i data-lucide="play-circle" class="icon-sm"></i> Splash Screen on Load
+                    </div>
+                    <div class="setting-control">
+                        <label class="toggle-switch" for="settSplash"><input type="checkbox" id="settSplash"
+                                checked /><span class="toggle-slider"></span></label>
+                    </div>
+                </div>
+                <div class="setting-group">
+                    <div class="setting-label"><i data-lucide="brain" class="icon-sm"></i> Show Insights Summary</div>
+                    <div class="setting-control">
+                        <label class="toggle-switch" for="settInsights"><input type="checkbox" id="settInsights"
+                                checked /><span class="toggle-slider"></span></label>
+                    </div>
+                </div>
+            </div>
+            <div class="settings-footer">
+                <button class="settings-reset" onclick="resetSettings()"><i data-lucide="rotate-ccw"
+                        class="icon-sm"></i> Reset to Defaults</button>
+                <span class="settings-version">PINGER v0.5.0 · Phase 5G — The Horizon</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════ QR CODE SHARE MODAL ═══════ -->
+    <div class="qr-overlay" id="qrOverlay">
+        <div class="qr-modal">
+            <div class="qr-header">
+                <h3><i data-lucide="qr-code" class="icon-sm"></i> Share via QR Code</h3>
+                <button class="qr-close" onclick="closeQRModal()"><i data-lucide="x" class="icon-sm"></i></button>
+            </div>
+            <div class="qr-body">
+                <canvas id="qrCanvas" width="256" height="256"></canvas>
+                <div class="qr-repo" id="qrRepo"></div>
+                <div class="qr-url" id="qrUrl"></div>
+            </div>
+            <div class="qr-actions">
+                <button class="qr-btn" onclick="downloadQR()"><i data-lucide="download" class="icon-sm"></i> Download
+                    PNG</button>
+                <button class="qr-btn" onclick="copyShareLink()"><i data-lucide="clipboard" class="icon-sm"></i> Copy
+                    Link</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════ LIVE REGION FOR A11Y ═══════ -->
+    <div id="a11yLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <script src="/app.js"></script>
+    <script src="/charts.js"></script>
+    <script src="/gource.js"></script>
+</body>
+
+</html>

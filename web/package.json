@@ -1,0 +1,19 @@
+{
+  "name": "pinger-web",
+  "version": "0.5.0",
+  "description": "PINGER Web UI — Codebase Intelligence Agent Dashboard",
+  "type": "module",
+  "scripts": {
+    "dev": "bun run --hot src/server.ts",
+    "start": "bun run src/server.ts",
+    "typecheck": "bun x tsc --noEmit"
+  },
+  "dependencies": {
+    "@specfy/stack-analyser": "^1.27.6",
+    "hono": "^4.7.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.7.0"
+  }
+}
